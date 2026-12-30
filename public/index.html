@@ -1,0 +1,3553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mail Server Dashboard</title>
+  <link rel="icon" href="/favicon-96x96.png" />
+
+  <!-- Applied before first paint so the saved theme doesn't flash. -->
+  <script>
+    (function () {
+      try {
+        // Keep in sync with THEMES at the bottom of the page. 'dark' is the
+        // bare :root palette and needs no attribute.
+        var saved = localStorage.getItem('theme');
+        if (['light', 'sunset', 'sage'].indexOf(saved) > -1) {
+          document.documentElement.setAttribute('data-theme', saved);
+        }
+      } catch (e) { /* storage blocked — fall through to the default palette */ }
+    })();
+  </script>
+
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg: #121218;
+      --bg-card: #16161e;
+      --bg-input: #121218;
+      --bg-input-focus: #1a1a22;
+      --bg-hover: #1c1c28;
+      --border: #1e1e2a;
+      --border-light: #2a2a35;
+      --text: #d4d4d8;
+      --text-heading: #f0f0f5;
+      --text-muted: #888;
+      --text-faint: #666;
+      --text-faintest: #555;
+      --accent: #4f8cff;
+      --accent-bg: #1a2540;
+      --orange: #ff6b35;
+      --prov-brevo-bg: #1b3a1b;
+      --prov-resend-bg: #3a1b2a;
+      --prov-mailjet-bg: #1b2a3a;
+      --prov-smtp2go-bg: #1b3a35;
+      --prov-mailtrap-bg: #241b3a;
+      --switch-off: #333;
+      --quota-bg: #2a2a35;
+      --badge-ok-bg: #162016;
+      --badge-ok-border: #1a3a1a;
+      --badge-ok-color: #68d391;
+      --badge-warn-bg: #2a2010;
+      --badge-warn-border: #3a3015;
+      --badge-warn-color: #f6ad55;
+      --badge-err-bg: #2a1515;
+      --badge-err-border: #3a1a1a;
+      --badge-err-color: #fc8181;
+      --success-bg: #162016;
+      --success-border: #1a3a1a;
+      --success-color: #68d391;
+      --error-bg: #2a1515;
+      --error-border: #3a1a1a;
+      --error-color: #fc8181;
+      --preview-bg: #fff;
+      --table-header-bg: #1a1a22;
+
+      /* --- Brand accents, gradients & decoration ---
+         Everything below used to be hardcoded in the rules that consume it.
+         Tokenising it is what lets a theme re-skin the whole dashboard. */
+      --accent-soft: #4f8cff30;
+      --on-accent: #fff;
+      --bg-image: none;
+      --arrow-color: #555;
+      --label: #888;
+      --hint: #555;
+      --rank-1: #ff6b35;
+      --rank-2: #4f8cff;
+      --rank-3: #6c5ce7;
+      --rank-4: #00b894;
+      --rank-5: #e84393;
+      --switch-on: #4f8cff;
+      --switch-knob: #fff;
+      --ring: #4f8cff;
+      --checkbox-accent: #ff6b35;
+      --send-from: #ff6b35;
+      --send-to: #ff8f5c;
+      --send-glow: rgba(255, 107, 53, 0.3);
+      --markup-from: #6c5ce7;
+      --markup-to: #a29bfe;
+      --markup-glow: rgba(108, 92, 231, 0.3);
+      --dot-ok: #48bb78;
+      --dot-warn: #ed8936;
+      --dot-err: #f56565;
+      --shadow-pop: 0 10px 40px rgba(0, 0, 0, 0.4);
+      --knob-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+      --mail-ok-color: #18a66a;
+      --mail-ok-bg: rgba(24, 166, 106, 0.12);
+      --mail-err-color: #e05252;
+      --mail-err-bg: rgba(224, 82, 82, 0.12);
+      --brand-brevo: #4caf50;
+      --brand-resend: #e91e63;
+      --brand-mailjet: #2196f3;
+      --brand-smtp2go: #009688;
+      --brand-mailtrap: #9c7bec;
+      --icon-contacts-bg: #1a2540;
+      --icon-contacts-fg: #4f8cff;
+      --icon-mail-bg: #172a22;
+      --icon-mail-fg: #18a66a;
+
+      /* Width of the fixed right rail. Shared by the rail itself, the main
+         column's margin and anything positioned from the right edge, so they
+         can't drift apart. Set to 0 once the rail unpins (see Responsive). */
+      --rail-w: 380px;
+    }
+
+    [data-theme="light"] {
+      --bg: #f5f6fa;
+      --bg-card: #ffffff;
+      --bg-input: #f8f9fc;
+      --bg-input-focus: #ffffff;
+      --bg-hover: #f0f2f8;
+      --border: #e8ecf0;
+      --border-light: #e2e6ec;
+      --text: #333;
+      --text-heading: #1a1a2e;
+      --text-muted: #888;
+      --text-faint: #999;
+      --text-faintest: #bbb;
+      --accent: #4f8cff;
+      --accent-bg: #eef4ff;
+      --orange: #ff6b35;
+      --prov-brevo-bg: #e8f5e9;
+      --prov-resend-bg: #fce4ec;
+      --prov-mailjet-bg: #e3f2fd;
+      --prov-smtp2go-bg: #e0f2f1;
+      --prov-mailtrap-bg: #ede7f6;
+      --switch-off: #ddd;
+      --quota-bg: #eee;
+      --badge-ok-bg: #f0fff4;
+      --badge-ok-border: #c6f6d5;
+      --badge-ok-color: #2d7a4f;
+      --badge-warn-bg: #fffaf0;
+      --badge-warn-border: #fed7aa;
+      --badge-warn-color: #c05621;
+      --badge-err-bg: #fff5f5;
+      --badge-err-border: #fed7d7;
+      --badge-err-color: #c53030;
+      --success-bg: #f0fff4;
+      --success-border: #c6f6d5;
+      --success-color: #2d7a4f;
+      --error-bg: #fff5f5;
+      --error-border: #fed7d7;
+      --error-color: #c53030;
+      --preview-bg: #fff;
+      --table-header-bg: #f8f9fc;
+    }
+
+    /* ===== SUNSET =====
+       Orange -> pink blend. Surfaces are deep shades of the pink end (plum /
+       wine) so the warm accents read as light against them; text is a set of
+       blush tints of the same hue rather than neutral grey, which is what
+       keeps the whole thing feeling like one colour family. */
+    [data-theme="sunset"] {
+      --bg: #1a0e18;
+      --bg-card: #241322;
+      --bg-input: #1e1020;
+      --bg-input-focus: #2e1730;
+      --bg-hover: #33182c;
+      --border: #3b1f33;
+      --border-light: #522a44;
+
+      --text: #f6dce6;
+      --text-heading: #fff3f8;
+      --text-muted: #d6a3b7;
+      --text-faint: #b57e94;
+      --text-faintest: #925f76;
+      --label: #d6a3b7;
+      --hint: #ac7e96;
+      --arrow-color: #ac7e96;
+
+      --accent: #ff5c8a;
+      --accent-bg: #3a1428;
+      --accent-soft: #ff5c8a55;
+      /* Deep plum instead of white: the accents are bright enough that dark
+         text on top of them carries far more contrast than white would. */
+      --on-accent: #2b0d18;
+      --orange: #ff8f4d;
+
+      /* Soft gradient wash behind everything, pinned so it doesn't scroll. */
+      --bg-image:
+        radial-gradient(1200px 620px at 10% -10%, rgba(255, 138, 61, 0.17), transparent 62%),
+        radial-gradient(1000px 640px at 100% 0%, rgba(255, 61, 127, 0.19), transparent 64%),
+        radial-gradient(900px 520px at 50% 115%, rgba(224, 64, 155, 0.13), transparent 60%);
+
+      /* Provider ranks walk the ramp: amber -> orange -> pink -> magenta
+         -> orchid. */
+      --rank-1: #ffab40;
+      --rank-2: #ff7a45;
+      --rank-3: #ff4f81;
+      --rank-4: #e0409b;
+      --rank-5: #b845ad;
+
+      --switch-on: #ff5c8a;
+      --switch-knob: #fff5f9;
+      --knob-shadow: 0 1px 3px rgba(60, 0, 25, 0.45);
+      --ring: #ff7a45;
+      --checkbox-accent: #ff5c8a;
+      --quota-bg: #3b1f33;
+      --switch-off: #4a2440;
+
+      --send-from: #ff8a3d;
+      --send-to: #ff3d7f;
+      --send-glow: rgba(255, 77, 127, 0.45);
+      --markup-from: #ffb347;
+      --markup-to: #ff5fa2;
+      --markup-glow: rgba(255, 95, 162, 0.4);
+
+      --shadow-pop: 0 12px 44px rgba(40, 0, 20, 0.65);
+
+      /* Status colours stay semantic, but tinted toward the warm base so the
+         green doesn't fight the palette. */
+      --badge-ok-bg: #182b26;
+      --badge-ok-border: #26463c;
+      --badge-ok-color: #4fd6a5;
+      --badge-warn-bg: #3b2412;
+      --badge-warn-border: #5c3a1b;
+      --badge-warn-color: #ffb35c;
+      --badge-err-bg: #3d1424;
+      --badge-err-border: #5e2038;
+      --badge-err-color: #ff7d9e;
+      --success-bg: #182b26;
+      --success-border: #26463c;
+      --success-color: #4fd6a5;
+      --error-bg: #3d1424;
+      --error-border: #5e2038;
+      --error-color: #ff7d9e;
+      --dot-ok: #4fd6a5;
+      --dot-warn: #ffb35c;
+      --dot-err: #ff5c85;
+      --mail-ok-color: #4fd6a5;
+      --mail-ok-bg: rgba(79, 214, 165, 0.14);
+      --mail-err-color: #ff7d9e;
+      --mail-err-bg: rgba(255, 125, 158, 0.14);
+
+      /* Provider chips keep their brand hue for recognition, lightened so the
+         glyph clears 4.5:1 against these deeper backgrounds. */
+      --prov-brevo-bg: #1d3028;
+      --prov-resend-bg: #3d1730;
+      --prov-mailjet-bg: #22243d;
+      --prov-smtp2go-bg: #17302f;
+      --prov-mailtrap-bg: #2b1b3d;
+      --brand-brevo: #6ee7a0;
+      --brand-resend: #ff7aa8;
+      --brand-mailjet: #7ab6ff;
+      --brand-smtp2go: #4fd6c4;
+      --brand-mailtrap: #c4a6ff;
+
+      /* Email preview stays white — it renders the actual email. */
+      --preview-bg: #fff;
+      --table-header-bg: #2b1526;
+
+      --icon-contacts-bg: #3d1730;
+      --icon-contacts-fg: #ff5c8a;
+      --icon-mail-bg: #3b2412;
+      --icon-mail-fg: #ffab40;
+    }
+
+    /* ===== SAGE =====
+       The light theme's warmer cousin. Instead of a white page with grey-blue
+       chrome, the canvas is tinted parchment and the cards are the lightest
+       surface, so panels read as paper lifted off the page. Accents come from
+       an earthy ramp — teal, forest, bronze, clay — every step of which is
+       dark enough to carry white text. */
+    [data-theme="sage"] {
+      --bg: #f4f1ea;
+      --bg-card: #fffefb;
+      --bg-input: #f7f4ed;
+      --bg-input-focus: #fffefb;
+      --bg-hover: #f0ede3;
+      --border: #e4e0d3;
+      --border-light: #d9d4c4;
+
+      /* Warm neutrals with a faint green cast rather than blue-grey. Kept dark
+         enough that even the faintest step clears 4.5:1 on every surface. */
+      --text: #343a33;
+      --text-heading: #1e2620;
+      --text-muted: #545b51;
+      --text-faint: #656c62;
+      --text-faintest: #9aa094;
+      --label: #545b51;
+      --hint: #656c62;
+      --arrow-color: #656c62;
+
+      --accent: #09705f;
+      --accent-bg: #e6f4f0;
+      --accent-soft: #09705f33;
+      --on-accent: #ffffff;
+      --orange: #b03a10;
+
+      --bg-image:
+        radial-gradient(900px 520px at 6% -8%, rgba(9, 112, 95, 0.07), transparent 60%),
+        radial-gradient(820px 500px at 100% 2%, rgba(196, 160, 90, 0.11), transparent 62%);
+
+      /* teal -> forest -> bronze -> clay -> plum */
+      --rank-1: #09705f;
+      --rank-2: #3f7d3a;
+      --rank-3: #9a6b1a;
+      --rank-4: #b03a10;
+      --rank-5: #6b3f5f;
+
+      --switch-on: #09705f;
+      --switch-knob: #ffffff;
+      --knob-shadow: 0 1px 3px rgba(46, 42, 30, 0.25);
+      --ring: #09705f;
+      --checkbox-accent: #09705f;
+      --quota-bg: #e4e0d3;
+      --switch-off: #cdc8b8;
+
+      --send-from: #09705f;
+      --send-to: #3f7d3a;
+      --send-glow: rgba(9, 112, 95, 0.32);
+      --markup-from: #9a6b1a;
+      --markup-to: #b03a10;
+      --markup-glow: rgba(154, 107, 26, 0.3);
+
+      --shadow-pop: 0 12px 36px rgba(46, 42, 30, 0.16);
+
+      --badge-ok-bg: #e7f5ec;
+      --badge-ok-border: #c2e5cf;
+      --badge-ok-color: #1d7a4a;
+      --badge-warn-bg: #fdf3e0;
+      --badge-warn-border: #f2ddb4;
+      --badge-warn-color: #8a5a10;
+      --badge-err-bg: #fdecea;
+      --badge-err-border: #f5cdc7;
+      --badge-err-color: #a52a1c;
+      --success-bg: #e7f5ec;
+      --success-border: #c2e5cf;
+      --success-color: #1d7a4a;
+      --error-bg: #fdecea;
+      --error-border: #f5cdc7;
+      --error-color: #a52a1c;
+      --dot-ok: #2f9e63;
+      --dot-warn: #d08a1e;
+      --dot-err: #d14b39;
+      --mail-ok-color: #1d7a4a;
+      --mail-ok-bg: rgba(29, 122, 74, 0.10);
+      --mail-err-color: #a52a1c;
+      --mail-err-bg: rgba(165, 42, 28, 0.10);
+
+      /* Brand hue kept, darkened to sit on a pale chip. */
+      --prov-brevo-bg: #e8f3e5;
+      --prov-resend-bg: #fbe9ef;
+      --prov-mailjet-bg: #e6f0fb;
+      --prov-smtp2go-bg: #e2f2f0;
+      --prov-mailtrap-bg: #ece5f8;
+      --brand-brevo: #2b7530;
+      --brand-resend: #b01e47;
+      --brand-mailjet: #1565b0;
+      --brand-smtp2go: #0f6b62;
+      --brand-mailtrap: #5b3ea8;
+
+      --preview-bg: #fff;
+      --table-header-bg: #f3f0e7;
+
+      --icon-contacts-bg: #e6f4f0;
+      --icon-contacts-fg: #09705f;
+      --icon-mail-bg: #fdf3e0;
+      --icon-mail-fg: #8a5f14;
+    }
+
+    /* --- Flourishes for the accent themes ---
+       Purely token-driven, so sunset and sage share them and the original
+       dark and light palettes stay flat and untouched. */
+
+    [data-theme="sunset"] .sidebar-brand .brand-text,
+    [data-theme="sage"] .sidebar-brand .brand-text {
+      background: linear-gradient(90deg, var(--send-from), var(--send-to));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    /* Gradient is drawn double-width, then slid across on hover. */
+    [data-theme="sunset"] .btn-send,
+    [data-theme="sage"] .btn-send {
+      background-image: linear-gradient(115deg, var(--send-from), var(--send-to), var(--send-from));
+      background-size: 220% 100%;
+      background-position: 0% 50%;
+      transition: background-position 0.6s ease, transform 0.2s, box-shadow 0.2s;
+    }
+
+    [data-theme="sunset"] .btn-send:hover,
+    [data-theme="sage"] .btn-send:hover { background-position: 100% 50%; }
+
+    [data-theme="sunset"] .strat-item.active .strat-icon,
+    [data-theme="sage"] .strat-item.active .strat-icon {
+      background: linear-gradient(135deg, var(--send-from), var(--send-to));
+    }
+
+    /* Focus ring instead of a bare border colour change. */
+    [data-theme="sunset"] .field input:focus,
+    [data-theme="sunset"] .field textarea:focus,
+    [data-theme="sunset"] .field select:focus,
+    [data-theme="sunset"] .cg-add input:focus,
+    [data-theme="sunset"] .cg-add select:focus,
+    [data-theme="sunset"] .api-key-modal input:focus,
+    [data-theme="sage"] .field input:focus,
+    [data-theme="sage"] .field textarea:focus,
+    [data-theme="sage"] .field select:focus,
+    [data-theme="sage"] .cg-add input:focus,
+    [data-theme="sage"] .cg-add select:focus,
+    [data-theme="sage"] .api-key-modal input:focus {
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    [data-theme="sunset"] .cg-btn:hover,
+    [data-theme="sunset"] .see-all-btn:hover,
+    [data-theme="sage"] .cg-btn:hover,
+    [data-theme="sage"] .see-all-btn:hover {
+      background: var(--accent-bg);
+    }
+
+    /* Panels go translucent so each theme's gradient wash reads through them.
+       The tint has to match that theme's card colour, hence the two rules. */
+    [data-theme="sunset"] .sidebar,
+    [data-theme="sunset"] .right-rail,
+    [data-theme="sunset"] .topbar,
+    [data-theme="sunset"] .rail-head {
+      background: rgba(36, 19, 34, 0.82);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    [data-theme="sage"] .sidebar,
+    [data-theme="sage"] .right-rail,
+    [data-theme="sage"] .topbar,
+    [data-theme="sage"] .rail-head {
+      background: rgba(255, 254, 251, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    /* Sage-only: soft elevation, so cards look like paper on the parchment
+       canvas. Pointless on the dark themes, where a border reads better. */
+    [data-theme="sage"] .send-card,
+    [data-theme="sage"] .mail-history-card {
+      box-shadow: 0 1px 2px rgba(46, 42, 30, 0.04), 0 8px 24px rgba(46, 42, 30, 0.06);
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg);
+      /* Themes can layer a gradient wash on top of the flat colour. Defaults
+         to `none`, so the dark and light themes stay flat. */
+      background-image: var(--bg-image);
+      background-attachment: fixed;
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+    }
+
+    /* ===== SIDEBAR ===== */
+    .sidebar {
+      width: 280px;
+      background: var(--bg-card);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      position: fixed;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      overflow-y: auto;
+      z-index: 10;
+    }
+
+    .sidebar-brand {
+      padding: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .sidebar-brand img {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+    }
+
+    .sidebar-brand .brand-text {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text-heading);
+    }
+
+    .sidebar-brand .brand-sub {
+      font-size: 0.68rem;
+      color: var(--text-faint);
+    }
+
+    .sidebar-section {
+      padding: 16px 20px 8px;
+    }
+
+    .sidebar-section h4 {
+      font-size: 0.68rem;
+      color: var(--text-faint);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 12px;
+    }
+
+    /* Provider rows */
+    .prov-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      margin-bottom: 6px;
+      border-radius: 8px;
+      transition: background 0.15s;
+      position: relative;
+    }
+
+    .prov-item:hover { background: var(--bg-hover); }
+    .prov-item.disabled { opacity: 0.45; }
+
+    .prov-rank {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--on-accent);
+    }
+
+    .prov-rank.r1 { background: var(--rank-1); }
+    .prov-rank.r2 { background: var(--rank-2); }
+    .prov-rank.r3 { background: var(--rank-3); }
+    .prov-rank.r4 { background: var(--rank-4); }
+    .prov-rank.r5 { background: var(--rank-5); }
+
+    .prov-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+    }
+
+    .prov-icon.brevo { background: var(--prov-brevo-bg); color: var(--brand-brevo); }
+    .prov-icon.resend { background: var(--prov-resend-bg); color: var(--brand-resend); }
+    .prov-icon.mailjet { background: var(--prov-mailjet-bg); color: var(--brand-mailjet); }
+    .prov-icon.smtp2go { background: var(--prov-smtp2go-bg); color: var(--brand-smtp2go); }
+    .prov-icon.mailtrap { background: var(--prov-mailtrap-bg); color: var(--brand-mailtrap); }
+
+    .prov-info { flex: 1; }
+    .prov-name { font-size: 0.82rem; font-weight: 600; color: var(--text-heading); }
+    .prov-limit { font-size: 0.68rem; color: var(--text-faint); }
+
+    .prov-arrows {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .prov-arrows button {
+      width: 18px; height: 14px;
+      border: none;
+      background: transparent;
+      color: var(--arrow-color);
+      cursor: pointer;
+      font-size: 0.6rem;
+      border-radius: 3px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .prov-arrows button:hover:not(:disabled) { color: var(--accent); background: var(--accent-bg); }
+    .prov-arrows button:disabled { opacity: 0.3; cursor: default; }
+
+    /* Toggle switch */
+    .switch {
+      position: relative;
+      width: 34px; height: 18px;
+    }
+
+    .switch input { opacity: 0; width: 0; height: 0; }
+
+    .switch .track {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: var(--switch-off);
+      border-radius: 9px;
+      cursor: pointer;
+      transition: 0.25s;
+    }
+
+    .switch .track:before {
+      content: "";
+      position: absolute;
+      height: 14px; width: 14px;
+      left: 2px; bottom: 2px;
+      background: var(--switch-knob);
+      border-radius: 50%;
+      transition: 0.25s;
+      box-shadow: var(--knob-shadow);
+    }
+
+    .switch input:checked + .track { background: var(--switch-on); }
+    .switch input:checked + .track:before { transform: translateX(16px); }
+
+    /* Quota Section */
+    .quota-area {
+      padding: 0 20px;
+      margin-bottom: 16px;
+    }
+
+    .quota-circle-wrap {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 12px 0;
+    }
+
+    .quota-circle {
+      position: relative;
+      width: 70px;
+      height: 70px;
+    }
+
+    .quota-circle svg {
+      transform: rotate(-90deg);
+      width: 70px; height: 70px;
+    }
+
+    .quota-circle .circle-bg {
+      fill: none;
+      stroke: var(--quota-bg);
+      stroke-width: 6;
+    }
+
+    .quota-circle .circle-fg {
+      fill: none;
+      stroke: var(--ring);
+      stroke-width: 6;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.5s;
+    }
+
+    .quota-circle .circle-text {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      /* Constrained to the area inside the 6px stroke, so a long number or
+         label can't spill out over the ring. */
+      width: 58px;
+    }
+
+    .quota-circle .circle-text .num {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text-heading);
+      display: block;
+      line-height: 1.15;
+    }
+
+    /* Monthly remaining runs to four or five digits, which doesn't fit the ring
+       at full size — step down instead of overflowing. */
+    .quota-circle .circle-text .num.n4 { font-size: 0.92rem; }
+    .quota-circle .circle-text .num.n5 { font-size: 0.76rem; }
+
+    .quota-circle .circle-text .sub {
+      display: block;
+      font-size: 0.55rem;
+      line-height: 1.25;
+      color: var(--text-faint);
+    }
+
+    .quota-list { flex: 1; }
+
+    .quota-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 4px;
+      font-size: 0.72rem;
+    }
+
+    .quota-item .q-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+    }
+
+    .quota-item .q-dot.c1 { background: var(--rank-1); }
+    .quota-item .q-dot.c2 { background: var(--rank-2); }
+    .quota-item .q-dot.c3 { background: var(--rank-3); }
+    .quota-item .q-dot.c4 { background: var(--rank-4); }
+    .quota-item .q-dot.c5 { background: var(--rank-5); }
+
+    /* Name takes the slack and truncates; the value never wraps, otherwise
+       "2 / 1000" breaks across two lines in the narrow sidebar. */
+    .quota-item .q-name {
+      flex: 1;
+      min-width: 0;
+      color: var(--label);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .quota-item .q-val {
+      flex: 0 0 auto;
+      padding-left: 4px;
+      color: var(--text);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    /* Strategy */
+    .strat-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      margin-bottom: 6px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s;
+      border: 1px solid transparent;
+    }
+
+    .strat-item:hover { background: var(--bg-hover); }
+    .strat-item.active { background: var(--accent-bg); border-color: var(--accent-soft); }
+
+    .strat-item .strat-icon {
+      width: 32px; height: 32px;
+      border-radius: 8px;
+      background: var(--accent-bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.9rem;
+      flex-shrink: 0;
+    }
+
+    .strat-item.active .strat-icon { background: var(--accent); color: var(--on-accent); }
+
+    .strat-item .strat-text .st-name {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .strat-item.active .strat-text .st-name { color: var(--accent); }
+
+    .strat-item .strat-text .st-desc {
+      font-size: 0.68rem;
+      color: var(--text-faint);
+      margin-top: 2px;
+    }
+
+    /* ===== MAIN CONTENT ===== */
+    /* Sits between the fixed left sidebar and the fixed right rail, so it
+       carries a margin on both sides equal to those two rails' widths. */
+    .main {
+      margin-left: 280px;
+      margin-right: var(--rail-w);
+      flex: 1;
+      min-width: 0;
+      min-height: 100vh;
+    }
+
+    /* Top Bar */
+    .topbar {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 5;
+    }
+
+    .topbar .welcome {
+      font-size: 0.95rem;
+      color: var(--text-heading);
+      font-weight: 600;
+    }
+
+    .topbar .welcome small {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--text-faint);
+      font-weight: 400;
+      margin-top: 2px;
+    }
+
+    .topbar .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .status-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      background: var(--badge-ok-bg);
+      border: 1px solid var(--badge-ok-border);
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--badge-ok-color);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .status-badge:hover { opacity: 0.9; }
+    .status-badge.warn { background: var(--badge-warn-bg); border-color: var(--badge-warn-border); color: var(--badge-warn-color); }
+    .status-badge.err { background: var(--badge-err-bg); border-color: var(--badge-err-border); color: var(--badge-err-color); }
+
+    .status-badge .s-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--dot-ok);
+    }
+
+    .status-badge.warn .s-dot { background: var(--dot-warn); }
+    .status-badge.err .s-dot { background: var(--dot-err); }
+
+    .api-key-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      background: var(--bg);
+      border: 1px solid var(--border-light);
+      border-radius: 20px;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .api-key-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    .api-key-modal {
+      display: none;
+      position: fixed;
+      top: 60px;
+      /* Clear the right rail so the popover stays under the button that
+         opens it, which lives in the main column's topbar. */
+      right: calc(var(--rail-w) + 28px);
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      padding: 16px;
+      box-shadow: var(--shadow-pop);
+      z-index: 100;
+      width: 300px;
+    }
+
+    .api-key-modal.open { display: block; }
+
+    .api-key-modal label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .api-key-modal input {
+      width: 100%;
+      padding: 8px 12px;
+      border: 1px solid var(--border-light);
+      border-radius: 6px;
+      font-family: monospace;
+      font-size: 0.82rem;
+      outline: none;
+      background: var(--bg-input);
+      color: var(--text);
+    }
+
+    .api-key-modal input:focus { border-color: var(--accent); }
+
+    /* Theme toggle button */
+    .theme-toggle {
+      width: 34px; height: 34px;
+      border-radius: 50%;
+      border: 1px solid var(--border-light);
+      background: var(--bg);
+      color: var(--text-muted);
+      font-size: 1.1rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+
+    .theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* Content */
+    .content {
+      padding: 28px;
+    }
+
+    /* Send Email Card */
+    .send-card {
+      background: var(--bg-card);
+      border-radius: 14px;
+      padding: 28px;
+      border: 1px solid var(--border);
+      margin-bottom: 28px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .send-card .card-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .send-card .card-header .ch-icon {
+      width: 42px; height: 42px;
+      background: var(--accent-bg);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.3rem;
+    }
+
+    .send-card .card-header h2 {
+      font-size: 1.1rem;
+      color: var(--text-heading);
+      font-weight: 700;
+    }
+
+    .send-card .card-header p {
+      font-size: 0.75rem;
+      color: var(--text-faint);
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 12px;
+    }
+
+    @media (max-width: 700px) { .form-row { grid-template-columns: 1fr; } }
+
+    .field { margin-bottom: 14px; }
+
+    .field label {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--label);
+      margin-bottom: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
+    .field input,
+    .field textarea,
+    .field select {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      font-size: 0.85rem;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.2s;
+      background: var(--bg-input);
+    }
+
+    .field input:focus,
+    .field textarea:focus,
+    .field select:focus {
+      border-color: var(--accent);
+      background: var(--bg-input-focus);
+    }
+
+    /* Native select needs the font set explicitly — it does not inherit. */
+    .field select {
+      font-family: inherit;
+      cursor: pointer;
+      appearance: none;
+      /* Custom caret, since appearance:none removes the native one */
+      background-image: linear-gradient(45deg, transparent 50%, var(--text-muted) 50%),
+                        linear-gradient(135deg, var(--text-muted) 50%, transparent 50%);
+      background-position: calc(100% - 16px) calc(50% + 2px), calc(100% - 11px) calc(50% + 2px);
+      background-size: 5px 5px, 5px 5px;
+      background-repeat: no-repeat;
+      padding-right: 34px;
+    }
+
+    /* ===== Saved address picker (From / To) ===== */
+    /* Wraps the label + input so the dropdown can be positioned against it. */
+    .field-with-picker { position: relative; }
+
+    .pick-saved-btn {
+      position: absolute;
+      top: 0;
+      right: 0;
+      background: none;
+      border: none;
+      padding: 0;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+      color: var(--accent);
+      cursor: pointer;
+    }
+
+    .pick-saved-btn:hover { text-decoration: underline; }
+    .pick-saved-btn[hidden] { display: none; }
+
+    /* Same recipe as .api-key-modal, but anchored to the field instead of the
+       viewport so it follows the input it belongs to. */
+    .saved-list {
+      display: none;
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      margin-top: 4px;
+      max-height: 210px;
+      overflow-y: auto;
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      box-shadow: var(--shadow-pop);
+      z-index: 60;
+    }
+
+    .saved-list.open { display: block; }
+
+    .saved-option {
+      display: block;
+      width: 100%;
+      text-align: left;
+      padding: 9px 13px;
+      background: none;
+      border: none;
+      border-bottom: 1px solid var(--border);
+      font: inherit;
+      font-size: 0.8rem;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .saved-option:last-child { border-bottom: none; }
+    .saved-option:hover { background: var(--bg-hover); color: var(--accent); }
+    .saved-option .so-name { display: block; font-size: 0.7rem; color: var(--text-faint); }
+    .saved-empty { padding: 12px 13px; font-size: 0.75rem; color: var(--text-faint); }
+
+    /* ===== RIGHT RAIL (third pillar) =====
+       Mirrors the left sidebar: fixed, full height, own scroll. Holds
+       Contacts & Groups stacked vertically. */
+    .right-rail {
+      width: var(--rail-w);
+      background: var(--bg-card);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      position: fixed;
+      right: 0;
+      top: 0;
+      bottom: 0;
+      overflow-y: auto;
+      z-index: 10;
+    }
+
+    .rail-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      background: var(--bg-card);
+      z-index: 1;
+    }
+
+    .rail-head .st-icon {
+      width: 32px; height: 32px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.95rem;
+      flex: 0 0 auto;
+    }
+
+    .rail-head h2 { font-size: 0.95rem; font-weight: 700; color: var(--text-heading); }
+
+    /* ===== Contacts & Groups panel ===== */
+    /* Inside the rail the card is flush — the rail itself provides the
+       surface, so no extra border/radius/margin.
+
+       No `overflow: hidden` here, deliberately. This is a flex item in the
+       rail's column, and a non-visible overflow makes its automatic minimum
+       size resolve to 0 — the card would then shrink to the leftover height
+       and clip everything past the fold, so the rail never overflowed and
+       never produced a scrollbar. flex-shrink: 0 keeps it at content height
+       so the rail's own overflow-y does the scrolling. */
+    .cg-card {
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      margin-bottom: 0;
+      flex-shrink: 0;
+    }
+
+    /* One column: Saved Addresses on top, Groups underneath.
+       minmax(0, 1fr) not 1fr: a grid item defaults to min-width:auto, so a
+       plain 1fr track refuses to shrink below its min-content width. The rows
+       in here use white-space:nowrap, whose min-content is the full untruncated
+       email — that pushed the column wider than the rail and the rail's
+       overflow clipped the role badges and delete buttons out of view. */
+    .cg-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .cg-col { padding: 20px 20px; min-width: 0; }
+    .cg-col + .cg-col { border-top: 1px solid var(--border); }
+
+    .cg-col h3 {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-heading);
+      margin-bottom: 3px;
+    }
+
+    .cg-col .cg-sub {
+      font-size: 0.7rem;
+      color: var(--text-faint);
+      margin-bottom: 14px;
+    }
+
+    /* Add-row: input(s) + button on one line */
+    .cg-add {
+      display: flex;
+      gap: 7px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .cg-add input,
+    .cg-add select {
+      flex: 1 1 130px;
+      min-width: 0;
+      padding: 8px 11px;
+      border: 1px solid var(--border-light);
+      border-radius: 7px;
+      font-family: inherit;
+      font-size: 0.78rem;
+      color: var(--text);
+      outline: none;
+      background: var(--bg-input);
+    }
+
+    .cg-add input:focus,
+    .cg-add select:focus { border-color: var(--accent); background: var(--bg-input-focus); }
+
+    /* Neutral action button — same recipe as .see-all-btn */
+    .cg-btn {
+      flex: 0 0 auto;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 8px 13px;
+      background: var(--table-header-bg);
+      color: var(--text-heading);
+      font: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s;
+    }
+
+    .cg-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .cg-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Full-width action, so it can't get squeezed off the edge of the rail */
+    .cg-btn-wide { flex: 1 1 100%; }
+
+    /* Stacked labelled field for a rail column */
+    .cg-field { margin-bottom: 10px; }
+
+    .cg-field label {
+      display: block;
+      font-size: 0.66rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      color: var(--text-faint);
+      margin-bottom: 4px;
+    }
+
+    .cg-field input,
+    .cg-field textarea {
+      width: 100%;
+      padding: 8px 11px;
+      border: 1px solid var(--border-light);
+      border-radius: 7px;
+      font-family: inherit;
+      font-size: 0.78rem;
+      color: var(--text);
+      outline: none;
+      background: var(--bg-input);
+    }
+
+    .cg-field textarea {
+      min-height: 92px;
+      resize: vertical;
+      line-height: 1.5;
+    }
+
+    .cg-field input:focus,
+    .cg-field textarea:focus { border-color: var(--accent); background: var(--bg-input-focus); }
+
+    /* Button cluster on the right of a list row */
+    .cg-row-actions {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .cg-mini {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 3px 8px;
+      background: var(--table-header-bg);
+      color: var(--text-muted);
+      font: inherit;
+      font-size: 0.64rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s;
+    }
+
+    .cg-mini:hover { border-color: var(--accent); color: var(--accent); }
+
+    .cg-list { max-height: 260px; overflow-y: auto; }
+
+    .cg-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .cg-row:last-child { border-bottom: none; }
+
+    .cg-row-main { flex: 1; min-width: 0; }
+
+    .cg-row-email {
+      font-size: 0.78rem;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Truncated like .cg-row-email above — subjects can be long. */
+    .cg-row-meta {
+      font-size: 0.68rem;
+      color: var(--text-faint);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .cg-role {
+      flex: 0 0 auto;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.62rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      background: var(--table-header-bg);
+      border: 1px solid var(--border);
+      color: var(--text-faint);
+    }
+
+    .cg-role.from { background: var(--prov-resend-bg); color: var(--orange); border-color: transparent; }
+    .cg-role.to { background: var(--accent-bg); color: var(--accent); border-color: transparent; }
+    .cg-role.both { background: var(--badge-ok-bg); color: var(--badge-ok-color); border-color: var(--badge-ok-border); }
+
+    /* Icon-only remove button */
+    .cg-del {
+      flex: 0 0 auto;
+      width: 22px; height: 22px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: none;
+      color: var(--text-faint);
+      font-size: 0.8rem;
+      line-height: 1;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .cg-del:hover { border-color: var(--error-color); color: var(--error-color); }
+
+    .cg-empty { padding: 18px 0; font-size: 0.75rem; color: var(--text-faint); text-align: center; }
+
+    .cg-group-head {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 9px 0 7px;
+    }
+
+    .cg-group-name { flex: 1; font-size: 0.8rem; font-weight: 700; color: var(--text-heading); }
+    .cg-group-count { font-size: 0.68rem; color: var(--text-faint); }
+
+    /* Group members are indented under their group heading */
+    .cg-members { padding-left: 12px; border-left: 2px solid var(--border); margin-bottom: 10px; }
+
+    .cg-status {
+      padding: 9px 13px;
+      border-radius: 7px;
+      font-size: 0.74rem;
+      margin-bottom: 12px;
+      display: none;
+    }
+
+    .cg-status.visible { display: block; }
+    .cg-status.success { background: var(--success-bg); border: 1px solid var(--success-border); color: var(--success-color); }
+    .cg-status.error { background: var(--error-bg); border: 1px solid var(--error-border); color: var(--error-color); }
+
+    .field textarea {
+      min-height: 100px;
+      resize: vertical;
+      font-family: 'SF Mono', Monaco, monospace;
+      font-size: 0.8rem;
+      line-height: 1.6;
+    }
+
+    /* Body Tabs */
+    .body-tabs {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 8px;
+      background: var(--bg-input);
+      border-radius: 8px;
+      padding: 4px;
+      border: 1px solid var(--border-light);
+    }
+
+    .body-tab {
+      flex: 1;
+      padding: 7px 12px;
+      background: transparent;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .body-tab:hover { color: var(--text); }
+    .body-tab.active { background: var(--accent-bg); color: var(--accent); }
+
+    /* Scoped under .field to outrank the generic `.field textarea` rule above,
+       which is more specific than a bare `.plain-textarea` class selector. */
+    .field textarea.plain-textarea {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      font-size: 0.85rem;
+      color: var(--text);
+      outline: none;
+      background: var(--bg-input);
+      min-height: 420px;
+      resize: vertical;
+      font-family: -apple-system, sans-serif;
+      line-height: 1.7;
+      transition: border-color 0.2s;
+    }
+
+    .field textarea.plain-textarea:focus { border-color: var(--accent); background: var(--bg-input-focus); }
+
+    /* Raw HTML tab shares the body area height */
+    #htmlInput { min-height: 420px; }
+
+    .btn-markup {
+      margin-top: 8px;
+      padding: 8px 16px;
+      background: linear-gradient(135deg, var(--markup-from), var(--markup-to));
+      color: var(--on-accent);
+      border: none;
+      border-radius: 7px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-markup:hover { transform: translateY(-1px); box-shadow: 0 3px 12px var(--markup-glow); }
+
+    /* Rendered as an iframe so the email's own styles stay isolated from the
+       dashboard. An iframe needs an explicit height, hence height not min-height. */
+    .email-preview {
+      display: block;
+      width: 100%;
+      height: 420px;
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      background: var(--preview-bg);
+    }
+
+    .markup-hint {
+      margin-top: 8px;
+      font-size: 0.68rem;
+      line-height: 1.7;
+      color: var(--text-faint);
+    }
+
+    .markup-hint code {
+      font-family: 'SF Mono', Monaco, monospace;
+      font-size: 0.66rem;
+      color: var(--accent);
+      background: var(--accent-bg);
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    /* Recipient mode picker: one address, a pasted list, or a saved group */
+    .multi-check {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      margin-bottom: 14px;
+    }
+
+    .mode-opt {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+    }
+
+    .multi-check input[type="radio"],
+    .multi-check input[type="checkbox"] {
+      width: 16px; height: 16px;
+      accent-color: var(--checkbox-accent);
+      cursor: pointer;
+    }
+
+    .multi-check span { font-size: 0.8rem; color: var(--label); }
+
+    .multi-hint { font-size: 0.68rem; color: var(--hint); margin-top: 4px; }
+
+    .btn-send {
+      width: 100%;
+      padding: 13px;
+      background: linear-gradient(135deg, var(--send-from), var(--send-to));
+      color: var(--on-accent);
+      border: none;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-send:hover { transform: translateY(-1px); box-shadow: 0 4px 15px var(--send-glow); }
+    .btn-send:disabled { opacity: 0.6; cursor: not-allowed; transform: none; box-shadow: none; }
+
+    .response-box {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-family: monospace;
+      font-size: 0.78rem;
+      white-space: pre-wrap;
+      word-break: break-all;
+      display: none;
+    }
+
+    .response-box.visible { display: block; }
+    .response-box.success { background: var(--success-bg); border: 1px solid var(--success-border); color: var(--success-color); }
+    .response-box.error { background: var(--error-bg); border: 1px solid var(--error-border); color: var(--error-color); }
+
+    /* Dashboard Sections */
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .section-title .st-icon {
+      width: 32px; height: 32px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+    }
+
+    .section-title h2 { font-size: 1rem; font-weight: 700; color: var(--text-heading); }
+
+    /* Section icon colours live here (not inline) so themes can restyle them. */
+    .st-icon.ic-contacts { background: var(--icon-contacts-bg); color: var(--icon-contacts-fg); }
+    .st-icon.ic-mail { background: var(--icon-mail-bg); color: var(--icon-mail-fg); }
+
+    /* Recent Mail Activity */
+    .mail-history-card {
+      background: var(--bg-card);
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .mail-history-scroll { overflow-x: auto; }
+
+    .mail-history-table {
+      width: 100%;
+      min-width: 720px;
+      border-collapse: collapse;
+    }
+
+    .mail-history-table th {
+      text-align: left;
+      padding: 12px 16px;
+      font-size: 0.7rem;
+      color: var(--text-faint);
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      background: var(--table-header-bg);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .mail-history-table td {
+      max-width: 260px;
+      padding: 12px 16px;
+      font-size: 0.8rem;
+      color: var(--text);
+      border-bottom: 1px solid var(--border);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .mail-history-table tr:last-child td { border-bottom: none; }
+    .mail-history-table .mail-subject { color: var(--text-heading); font-weight: 600; }
+    .mail-history-table .mail-time { color: var(--text-faint); }
+
+    .mail-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: capitalize;
+    }
+
+    .mail-status::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .mail-status.delivered { color: var(--mail-ok-color); background: var(--mail-ok-bg); }
+    .mail-status.failed { color: var(--mail-err-color); background: var(--mail-err-bg); }
+
+    .mail-history-empty {
+      padding: 30px 16px !important;
+      color: var(--text-faint) !important;
+      text-align: center;
+    }
+
+    .mail-history-footer {
+      min-height: 48px;
+      padding: 9px 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      color: var(--text-faint);
+      font-size: 0.72rem;
+    }
+
+    .see-all-btn {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 12px;
+      background: var(--table-header-bg);
+      color: var(--text-heading);
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s;
+    }
+
+    .see-all-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .see-all-btn[hidden] { display: none; }
+
+    /* Responsive */
+
+    /* Too narrow for three pillars side by side: the rail unpins and drops
+       below the main column, where there's room for its two panels to sit
+       next to each other again. */
+    @media (max-width: 1240px) {
+      /* Zeroing the token pulls back the main column's margin and the
+         API-key popover's right offset in one go. */
+      :root { --rail-w: 0px; }
+      body { flex-wrap: wrap; align-content: flex-start; }
+      .main { flex: 1 1 100%; }
+      .right-rail {
+        position: static;
+        width: auto;
+        flex: 1 1 100%;
+        margin-left: 280px;
+        min-height: 0;
+        border-left: none;
+        border-top: 1px solid var(--border);
+      }
+      .rail-head { position: static; }
+      .cg-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+      .cg-col + .cg-col { border-top: none; border-left: 1px solid var(--border); }
+    }
+
+    @media (max-width: 900px) {
+      .sidebar { display: none; }
+      .main { margin-left: 0; }
+      .right-rail { margin-left: 0; }
+    }
+
+    @media (max-width: 860px) {
+      .cg-grid { grid-template-columns: minmax(0, 1fr); }
+      .cg-col + .cg-col { border-left: none; border-top: 1px solid var(--border); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===== SIDEBAR ===== -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <img src="/favicon-96x96.png" alt="Logo" />
+      <div>
+        <div class="brand-text">MailServer</div>
+        <div class="brand-sub">Multi-Provider Routing</div>
+      </div>
+    </div>
+
+    <!-- Providers -->
+    <div class="sidebar-section">
+      <h4>Providers (Enable &amp; Order)</h4>
+      <div id="providerList"></div>
+    </div>
+
+    <!-- Daily Quota -->
+    <div class="sidebar-section">
+      <h4>Daily Quota</h4>
+      <div class="quota-area" id="quotaArea"></div>
+    </div>
+
+    <!-- Monthly Quota -->
+    <div class="sidebar-section">
+      <h4>Monthly Quota</h4>
+      <div class="quota-area" id="monthlyQuotaArea"></div>
+    </div>
+
+    <!-- Routing Strategy -->
+    <div class="sidebar-section">
+      <h4>Routing Strategy</h4>
+      <div id="strategyList">
+        <div class="strat-item active" data-strategy="priority" onclick="setStrategy('priority')">
+          <div class="strat-icon">&#9873;</div>
+          <div class="strat-text">
+            <div class="st-name">Priority</div>
+            <div class="st-desc">Use first. Quota full → next in line.</div>
+          </div>
+        </div>
+        <div class="strat-item" data-strategy="round-robin" onclick="setStrategy('round-robin')">
+          <div class="strat-icon">&#8634;</div>
+          <div class="strat-text">
+            <div class="st-name">Round Robin</div>
+            <div class="st-desc">Rotate equally: 1→2→3→4→1...</div>
+          </div>
+        </div>
+        <div class="strat-item" data-strategy="failover" onclick="setStrategy('failover')">
+          <div class="strat-icon">&#9889;</div>
+          <div class="strat-text">
+            <div class="st-name">Failover</div>
+            <div class="st-desc">Only #1. Switch only if it errors/goes down.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- ===== MAIN ===== -->
+  <div class="main">
+
+    <!-- Top Bar -->
+    <div class="topbar">
+      <div class="welcome">
+        Welcome back, Admin
+        <small>Let's deliver your messages with power and precision.</small>
+      </div>
+      <div class="top-actions">
+        <div class="status-badge" id="statusBadge" onclick="checkHealth()">
+          <span class="s-dot"></span>
+          <span id="statusLabel">Checking...</span>
+        </div>
+        <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" title="Toggle theme">
+          <span id="themeIcon">&#9790;</span>
+        </button>
+        <div class="api-key-btn" onclick="toggleApiKeyModal()">
+          &#9998; API Key
+        </div>
+      </div>
+    </div>
+
+    <!-- API Key Modal -->
+    <div class="api-key-modal" id="apiKeyModal">
+      <label>Enter your API key (from .env)</label>
+      <input type="password" id="apiKeyInput" placeholder="your-api-key-here" oninput="onApiKeyChange()" />
+    </div>
+
+    <!-- Content -->
+    <div class="content">
+
+      <!-- Send Email -->
+      <div class="send-card">
+        <div class="card-header">
+          <div class="ch-icon">&#9993;</div>
+          <div>
+            <h2>Send Email</h2>
+            <p>Compose and send email using your configured providers.</p>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="field field-with-picker">
+            <label for="fromInput">From</label>
+            <button type="button" class="pick-saved-btn" id="fromPickBtn"
+                    onclick="toggleSavedList('from')" hidden>Saved</button>
+            <input type="text" id="fromInput" value="reply@servbiz.in" />
+            <div class="saved-list" id="fromSavedList"></div>
+          </div>
+          <div class="field field-with-picker" id="singleToGroup">
+            <label for="toInput">To</label>
+            <button type="button" class="pick-saved-btn" id="toPickBtn"
+                    onclick="toggleSavedList('to')" hidden>Saved</button>
+            <input type="text" id="toInput" placeholder="recipient@gmail.com" />
+            <div class="saved-list" id="toSavedList"></div>
+          </div>
+        </div>
+
+        <!-- Who to send to. Group mode posts the group itself, so the server
+             expands the member list at send time. -->
+        <div class="multi-check" role="radiogroup" aria-label="Who to send to">
+          <label class="mode-opt">
+            <input type="radio" name="recipientMode" value="single" checked
+                   onchange="setRecipientMode('single')" />
+            <span>One recipient</span>
+          </label>
+          <label class="mode-opt">
+            <input type="radio" name="recipientMode" value="multi"
+                   onchange="setRecipientMode('multi')" />
+            <span>Send to multiple recipients</span>
+          </label>
+          <label class="mode-opt">
+            <input type="radio" name="recipientMode" value="group"
+                   onchange="setRecipientMode('group')" />
+            <span>Send to a group</span>
+          </label>
+        </div>
+
+        <div class="field" id="groupSendField" style="display:none;">
+          <label for="sendGroupPicker">Group</label>
+          <select id="sendGroupPicker" aria-label="Group to send this email to"></select>
+          <div class="multi-hint" id="sendGroupHint">Every member of the group gets the same email.</div>
+        </div>
+
+        <div class="field" id="multiToGroup" style="display:none;">
+          <label for="multiToInput">Recipients (one per line)</label>
+          <textarea id="multiToInput" placeholder="user1@gmail.com&#10;user2@yahoo.com&#10;user3@outlook.com"></textarea>
+          <div class="multi-hint">One email per line. All will receive the same email.</div>
+
+          <!-- Picking a group fills the textarea above, so you can see and edit
+               exactly who will receive the email before sending. -->
+          <div class="cg-add" style="margin-top:10px; margin-bottom:0;">
+            <select id="groupPicker" aria-label="Load a group into the recipients list">
+              <option value="">Load a group...</option>
+            </select>
+            <button type="button" class="cg-btn" onclick="loadGroupIntoRecipients()">Add group</button>
+          </div>
+        </div>
+
+        <!-- Loading a saved message fills the subject and body fields below,
+             so you can review and tweak it before sending. -->
+        <div class="cg-add">
+          <select id="templatePicker" aria-label="Load a saved message into the form">
+            <option value="">Load a saved message...</option>
+          </select>
+          <button type="button" class="cg-btn" onclick="loadTemplateIntoForm()">Load message</button>
+        </div>
+
+        <div class="field">
+          <label>Subject</label>
+          <input type="text" id="subjectInput" placeholder="Your email subject..." />
+        </div>
+
+        <div class="field">
+          <label>Email Body</label>
+          <div class="body-tabs">
+            <button class="body-tab active" onclick="switchBodyTab('plain')">Write (Auto-Markup)</button>
+            <button class="body-tab" onclick="switchBodyTab('html')">Raw HTML</button>
+            <button class="body-tab" onclick="switchBodyTab('preview')">Preview</button>
+          </div>
+          <div id="plainTab">
+            <textarea id="plainInput" class="plain-textarea" placeholder="Welcome aboard, Alex&#10;&#10;Thanks for signing up. Your workspace is **ready to go** — here's how to get started.&#10;&#10;## First steps&#10;&#10;1. Verify your sending domain&#10;2. Add your first API key&#10;3. Send a test email&#10;&#10;!> Heads up: free-tier accounts are capped at 300 emails a day.&#10;&#10;[Open your dashboard](https://example.com/dashboard)&#10;&#10;### Need a hand?&#10;&#10;Reply to this email or reach us at support@example.com.&#10;&#10;> We usually answer within one business day.&#10;&#10;Thanks,&#10;Alex&#10;Mailserver Team"></textarea>
+            <button class="btn-markup" onclick="autoMarkup()">&#10024; Auto-Markup</button>
+            <div class="markup-hint">
+              Supports <code>#</code> <code>##</code> <code>###</code> headings &middot;
+              <code>- item</code> and <code>1. item</code> lists &middot;
+              <code>**bold**</code> <code>*italic*</code> <code>~~strike~~</code> <code>`code`</code> &middot;
+              <code>&gt; quote</code> &middot; <code>!&gt; callout</code> &middot;
+              <code>---</code> divider &middot; <code>```</code> code block &middot;
+              <code>[text](url)</code> link, or on its own line a button.
+              Bare URLs and emails auto-link. First line becomes the title, a closing
+              line like <code>Thanks,</code> becomes the signature.
+            </div>
+          </div>
+          <div id="htmlTab" style="display:none;">
+            <textarea id="htmlInput" placeholder="<h1>Hello!</h1>&#10;<p>Your content here...</p>"></textarea>
+          </div>
+          <div id="previewTab" style="display:none;">
+            <iframe class="email-preview" id="emailPreview" title="Email preview" sandbox=""></iframe>
+          </div>
+        </div>
+
+        <button class="btn-send" id="sendBtn" onclick="sendEmail()">
+          &#9993; Send Email
+        </button>
+        <div class="response-box" id="sendResponse"></div>
+      </div>
+
+      <!-- Recent Email Activity -->
+      <div class="section-title">
+        <div class="st-icon ic-mail">&#9993;</div>
+        <h2>Recent Email Activity</h2>
+      </div>
+
+      <div class="mail-history-card">
+        <div class="mail-history-scroll">
+          <table class="mail-history-table">
+            <thead>
+              <tr>
+                <th>Recipient</th>
+                <th>Subject</th>
+                <th>Provider</th>
+                <th>Sent At</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="recentMailRows">
+              <tr><td colspan="5" class="mail-history-empty">Loading recent emails...</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="mail-history-footer">
+          <span id="mailHistorySummary">Showing recent emails</span>
+          <button id="seeAllMailsBtn" class="see-all-btn" type="button" onclick="toggleAllMails()" hidden>See all</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ===== RIGHT RAIL: Contacts & Groups ===== -->
+  <aside class="right-rail">
+    <div class="rail-head">
+      <div class="st-icon ic-contacts">&#128100;</div>
+      <h2>Contacts, Groups &amp; Messages</h2>
+    </div>
+
+    <div class="cg-card">
+      <div class="cg-grid">
+
+        <!-- Saved addresses -->
+        <div class="cg-col">
+          <h3>Saved Addresses</h3>
+          <div class="cg-sub">Addresses are saved automatically when a send succeeds.</div>
+
+          <div class="cg-status" id="contactStatus"></div>
+
+          <div class="cg-add">
+            <input type="text" id="newContactEmail" placeholder="email@example.com"
+                   onkeydown="if(event.key==='Enter') addContact()" />
+            <input type="text" id="newContactName" placeholder="Name (optional)"
+                   onkeydown="if(event.key==='Enter') addContact()" />
+            <select id="newContactRole" aria-label="Address role">
+              <option value="to">To</option>
+              <option value="from">From</option>
+              <option value="both">Both</option>
+            </select>
+            <button type="button" class="cg-btn" onclick="addContact()">Add</button>
+          </div>
+
+          <div class="cg-list" id="contactList"></div>
+        </div>
+
+        <!-- Groups -->
+        <div class="cg-col">
+          <h3>Groups</h3>
+          <div class="cg-sub">Group a set of addresses, then mail them all at once.</div>
+
+          <div class="cg-status" id="groupStatus"></div>
+
+          <div class="cg-add">
+            <input type="text" id="newGroupName" placeholder="Group name"
+                   onkeydown="if(event.key==='Enter') createGroup()" />
+            <button type="button" class="cg-btn" onclick="createGroup()">Create</button>
+          </div>
+
+          <div class="cg-add">
+            <select id="addToGroupSelect" aria-label="Group to add addresses to">
+              <option value="">Select group...</option>
+            </select>
+            <input type="text" id="addToGroupEmails" placeholder="a@x.com, b@y.com"
+                   onkeydown="if(event.key==='Enter') addEmailsToGroup()" />
+            <button type="button" class="cg-btn" onclick="addEmailsToGroup()">Add</button>
+          </div>
+
+          <div class="cg-list" id="groupList"></div>
+        </div>
+
+        <!-- Saved messages -->
+        <div class="cg-col">
+          <h3>Saved Messages</h3>
+          <div class="cg-sub">Store a message under a name, then load it into the form any time.</div>
+
+          <div class="cg-status" id="templateStatus"></div>
+
+          <!-- Stacked and labelled: in a 360px rail a single flex row of bare
+               inputs gets cramped and it stops being obvious which box is which. -->
+          <div class="cg-field">
+            <label for="newTemplateName">Message name</label>
+            <input type="text" id="newTemplateName" placeholder="welcome-mail" />
+          </div>
+
+          <div class="cg-field">
+            <label for="newTemplateSubject">Subject</label>
+            <input type="text" id="newTemplateSubject" placeholder="Welcome aboard!" />
+          </div>
+
+          <div class="cg-field">
+            <label for="newTemplateBody">Body</label>
+            <textarea id="newTemplateBody" placeholder="Write the message body here..."></textarea>
+          </div>
+
+          <div class="cg-add">
+            <button type="button" class="cg-btn cg-btn-wide" onclick="saveTemplate()">Save message</button>
+            <button type="button" class="cg-btn cg-btn-wide" onclick="copyComposeIntoTemplateForm()">Copy from compose form</button>
+          </div>
+
+          <div class="cg-list" id="templateList"></div>
+        </div>
+
+      </div>
+    </div>
+  </aside>
+
+  <script>
+    const API_BASE = window.location.origin;
+    const COLORS = ['c1', 'c2', 'c3', 'c4', 'c5'];
+    const RANK_COLORS = ['r1', 'r2', 'r3', 'r4', 'r5'];
+    // Mailjet aur Mailtrap dono "M" se shuru hote hain, isliye un dono ko
+    // do-letter glyph diya hai — warna dashboard pe dono same dikhte.
+    const PROV_ICONS = { brevo: 'B', resend: 'R', mailjet: 'MJ', smtp2go: 'S', mailtrap: 'MT' };
+    let recentMails = [];
+    let showAllMails = false;
+    let savedContacts = [];
+    let savedGroups = [];
+    let savedTemplates = [];
+    // False when /api/contacts fails (e.g. Supabase not configured) so the
+    // From/To pickers stay hidden instead of offering an empty dropdown.
+    let contactsAvailable = false;
+
+    function getApiKey() { return document.getElementById('apiKeyInput').value.trim(); }
+
+    // For requests that actually carry a JSON body.
+    function getHeaders() {
+      const h = { 'Content-Type': 'application/json' };
+      const k = getApiKey();
+      if (k) h['x-api-key'] = k;
+      return h;
+    }
+
+    // For bodyless requests (DELETE). Declaring a JSON content type with no
+    // body is what makes Fastify answer "Bad Request" before the handler runs.
+    function getAuthHeaders() {
+      const k = getApiKey();
+      return k ? { 'x-api-key': k } : {};
+    }
+
+    // ===== API Key Modal =====
+    function toggleApiKeyModal() {
+      document.getElementById('apiKeyModal').classList.toggle('open');
+    }
+
+    function onApiKeyChange() {
+      loadStatus();
+      checkHealth();
+      loadRecentMails();
+      loadContacts();
+      loadGroups();
+      loadTemplates();
+    }
+
+    document.addEventListener('click', (e) => {
+      const modal = document.getElementById('apiKeyModal');
+      const btn = document.querySelector('.api-key-btn');
+      if (!modal.contains(e.target) && !btn.contains(e.target)) {
+        modal.classList.remove('open');
+      }
+    });
+
+    // ===== Health Check =====
+    async function checkHealth() {
+      const badge = document.getElementById('statusBadge');
+      const label = document.getElementById('statusLabel');
+      try {
+        const res = await fetch(`${API_BASE}/api/health`);
+        const data = await res.json();
+        if (data.status === 'ok') {
+          badge.className = 'status-badge';
+          label.textContent = `All OK (${data.configuredProviders} providers)`;
+        } else {
+          badge.className = 'status-badge warn';
+          label.textContent = 'Degraded';
+        }
+      } catch {
+        badge.className = 'status-badge err';
+        label.textContent = 'Server Offline';
+      }
+    }
+
+    // ===== Load Status =====
+    async function loadStatus() {
+      try {
+        const res = await fetch(`${API_BASE}/api/status`, { headers: getHeaders() });
+        const data = await res.json();
+        renderProviders(data.providers);
+        renderQuota('daily', data.providers, data.totalDailyRemaining);
+        renderQuota('monthly', data.providers, data.totalMonthlyRemaining);
+        updateStrategyUI(data.strategy);
+      } catch (e) { console.error(e); }
+    }
+
+    function renderProviders(providers) {
+      const el = document.getElementById('providerList');
+      el.innerHTML = providers.map((p, i) => `
+        <div class="prov-item ${!p.enabled ? 'disabled' : ''}">
+          <span class="prov-rank ${RANK_COLORS[i] || 'r1'}">${i + 1}</span>
+          <div class="prov-icon ${p.provider}">${PROV_ICONS[p.provider] || '?'}</div>
+          <div class="prov-info">
+            <div class="prov-name">${p.provider}</div>
+            <div class="prov-limit">${p.dailyLimit}/day</div>
+          </div>
+          <div class="prov-arrows">
+            <button onclick="moveProvider('${p.provider}', ${i})" ${i === 0 ? 'disabled' : ''}>&#9650;</button>
+            <button onclick="moveProvider('${p.provider}', ${i + 2})" ${i === providers.length - 1 ? 'disabled' : ''}>&#9660;</button>
+          </div>
+          <label class="switch">
+            <input type="checkbox" ${p.enabled ? 'checked' : ''} onchange="toggleProvider('${p.provider}', this.checked)" />
+            <span class="track"></span>
+          </label>
+        </div>
+      `).join('');
+    }
+
+    // Daily and monthly panels are the same ring + per-provider breakdown, so
+    // they share one renderer and differ only in which fields they read.
+    const QUOTA_PERIODS = {
+      daily: {
+        targetId: 'quotaArea',
+        limitKey: 'dailyLimit',
+        usedKey: 'dailyUsed',
+        sub: 'remaining<br>today',
+      },
+      monthly: {
+        targetId: 'monthlyQuotaArea',
+        limitKey: 'monthlyLimit',
+        usedKey: 'monthlyUsed',
+        // Non-breaking space: "this month" must stay on one line inside the ring
+        sub: 'remaining<br>this&nbsp;month',
+      },
+    };
+
+    function renderQuota(period, providers, totalRemaining) {
+      const cfg = QUOTA_PERIODS[period];
+      if (!cfg) return;
+
+      const target = document.getElementById(cfg.targetId);
+      if (!target) return;
+
+      // The server's remaining count only sums enabled providers, so the ring
+      // has to measure the same set — otherwise the fill and the number in the
+      // middle describe different things. The list below still shows every
+      // provider, dimmed when it's off.
+      const counted = providers.filter((p) => p.enabled);
+      const total = counted.reduce((s, p) => s + (p[cfg.limitKey] || 0), 0);
+      const used = counted.reduce((s, p) => s + (p[cfg.usedKey] || 0), 0);
+      const pct = total > 0 ? (used / total) * 100 : 0;
+      const circumference = 2 * Math.PI * 28;
+      const offset = circumference - (pct / 100) * circumference;
+
+      // Longer numbers get a smaller type size so they stay inside the ring
+      const shown = compactCount(totalRemaining);
+      const numClass = shown.length >= 5 ? 'num n5' : shown.length === 4 ? 'num n4' : 'num';
+
+      let html = `
+        <div class="quota-circle-wrap">
+          <div class="quota-circle">
+            <svg viewBox="0 0 64 64">
+              <circle class="circle-bg" cx="32" cy="32" r="28"/>
+              <circle class="circle-fg" cx="32" cy="32" r="28" 
+                stroke-dasharray="${circumference}" 
+                stroke-dashoffset="${offset}"/>
+            </svg>
+            <div class="circle-text">
+              <span class="${numClass}" title="${totalRemaining}">${shown}</span>
+              <span class="sub">${cfg.sub}</span>
+            </div>
+          </div>
+          <div class="quota-list">
+      `;
+
+      providers.forEach((p, i) => {
+        html += `
+          <div class="quota-item" style="${!p.enabled ? 'opacity:0.4' : ''}">
+            <span class="q-dot ${COLORS[i] || 'c1'}"></span>
+            <span class="q-name">${p.provider}</span>
+            <span class="q-val">${compactCount(p[cfg.usedKey])} / ${compactCount(p[cfg.limitKey])}</span>
+          </div>
+        `;
+      });
+
+      html += '</div></div>';
+      target.innerHTML = html;
+    }
+
+    // Monthly totals run into five figures and would spill out of the ring.
+    function compactCount(value) {
+      const n = Number(value) || 0;
+      if (n < 10000) return String(n);
+      // 999500+ would round to "1000k", so hand it to the M branch instead.
+      if (n < 999500) return `${Math.round(n / 100) / 10}k`.replace('.0k', 'k');
+      return `${Math.round(n / 100000) / 10}M`.replace('.0M', 'M');
+    }
+
+    // ===== Provider Actions =====
+    async function moveProvider(name, newPriority) {
+      await fetch(`${API_BASE}/api/config/provider`, {
+        method: 'POST', headers: getHeaders(),
+        body: JSON.stringify({ provider: name, priority: newPriority }),
+      });
+      loadStatus();
+    }
+
+    async function toggleProvider(name, enabled) {
+      await fetch(`${API_BASE}/api/config/provider`, {
+        method: 'POST', headers: getHeaders(),
+        body: JSON.stringify({ provider: name, enabled }),
+      });
+      loadStatus();
+    }
+
+    // ===== Strategy =====
+    function updateStrategyUI(strategy) {
+      document.querySelectorAll('.strat-item').forEach(el => {
+        el.classList.toggle('active', el.dataset.strategy === strategy);
+      });
+    }
+
+    async function setStrategy(strategy) {
+      await fetch(`${API_BASE}/api/config/strategy`, {
+        method: 'POST', headers: getHeaders(),
+        body: JSON.stringify({ strategy }),
+      });
+      updateStrategyUI(strategy);
+    }
+
+    // ===== Body Tabs =====
+    function switchBodyTab(tab) {
+      document.querySelectorAll('.body-tab').forEach((b, i) => {
+        b.classList.toggle('active', 
+          (tab === 'plain' && i === 0) || 
+          (tab === 'html' && i === 1) || 
+          (tab === 'preview' && i === 2)
+        );
+      });
+      document.getElementById('plainTab').style.display = tab === 'plain' ? 'block' : 'none';
+      document.getElementById('htmlTab').style.display = tab === 'html' ? 'block' : 'none';
+      document.getElementById('previewTab').style.display = tab === 'preview' ? 'block' : 'none';
+
+      if (tab === 'preview') renderPreview();
+    }
+
+    // The generated markup is a complete HTML document, so it is rendered in a
+    // sandboxed iframe rather than via innerHTML. That keeps the email's own
+    // styles from leaking into the dashboard and shows it the way a mail client
+    // would lay it out.
+    function renderPreview() {
+      const html = document.getElementById('htmlInput').value.trim();
+      const frame = document.getElementById('emailPreview');
+      frame.srcdoc = html || `<!DOCTYPE html><html><head><meta charset="utf-8" /></head>
+<body style="margin:0; padding:28px; background:#f4f6fb; font:14px -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; color:#8b93a5;">
+Nothing to preview yet. Write your body text, then hit Auto-Markup.
+</body></html>`;
+    }
+
+    // ===== Auto Markup =====
+    // Design tokens for the generated email, kept in one place so every block
+    // stays visually consistent.
+    const MK = {
+      font: "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif",
+      mono: "'SF Mono',SFMono-Regular,Consolas,'Liberation Mono',Menlo,monospace",
+      accent: '#4f8cff',
+      accentDark: '#2f6fe0',
+      accentSoft: '#eef4ff',
+      heading: '#111827',
+      body: '#3f4550',
+      muted: '#6b7280',
+      border: '#e6e9f0',
+      page: '#f4f6fb',
+      card: '#ffffff',
+      codeBg: '#0f1729',
+      codeText: '#e2e8f0',
+    };
+
+    function autoMarkup() {
+      const plain = document.getElementById('plainInput').value.trim();
+      const box = document.getElementById('sendResponse');
+
+      if (!plain) {
+        showRes(box, 'error', 'Write some body text first, then hit Auto-Markup.');
+        return;
+      }
+
+      const subject = document.getElementById('subjectInput').value.trim();
+      document.getElementById('htmlInput').value = convertToBeautifulHtml(plain, { subject });
+      switchBodyTab('preview');
+    }
+
+    function escHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function unescHtml(str) {
+      return String(str)
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>')
+        .replace(/&quot;/g, '"')
+        .replace(/&#39;/g, "'")
+        .replace(/&amp;/g, '&');
+    }
+
+    // Only http(s) and mailto make it into an href. Anything else (javascript:,
+    // data:, vbscript:) is rejected so a pasted link cannot become script in the
+    // preview or in a recipient's client.
+    function safeUrl(raw) {
+      const url = String(raw).trim();
+      if (/^(https?:\/\/)[^\s]+$/i.test(url)) return url;
+      if (/^mailto:[^\s]+@[^\s]+$/i.test(url)) return url;
+      if (/^www\.[^\s]+$/i.test(url)) return 'https://' + url;
+      if (/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(url)) return 'mailto:' + url;
+      return null;
+    }
+
+    // Inline formatting. The text is escaped up front, then each generated tag is
+    // parked in a stash behind a sentinel so later passes cannot reprocess the
+    // HTML they produced (e.g. bolding the inside of a URL).
+    function mkInline(raw) {
+      const stash = [];
+      const keep = (html) => '\u0000' + (stash.push(html) - 1) + '\u0000';
+      let s = escHtml(raw);
+
+      // `code` first, so its contents stay literal
+      s = s.replace(/`([^`\u0000]+)`/g, (_, code) =>
+        keep(`<code style="font-family:${MK.mono}; font-size:13px; background:${MK.accentSoft}; color:#1f3d7a; padding:2px 6px; border-radius:4px;">${code}</code>`));
+
+      // [label](url)
+      s = s.replace(/\[([^\]\u0000]+)\]\(([^)\s\u0000]+)\)/g, (whole, label, url) => {
+        const href = safeUrl(unescHtml(url));
+        if (!href) return whole;
+        return keep(`<a href="${escHtml(href)}" style="color:${MK.accent}; text-decoration:underline;">${mkEmphasis(label)}</a>`);
+      });
+
+      // bare http(s):// and www. links
+      s = s.replace(/(^|[\s(])((?:https?:\/\/|www\.)[^\s<>"'\u0000]+)/gi, (whole, pre, url) => {
+        const trail = /[.,;:!?)\]]+$/.exec(url);
+        const clean = trail ? url.slice(0, -trail[0].length) : url;
+        const href = safeUrl(unescHtml(clean));
+        if (!href) return whole;
+        return pre + keep(`<a href="${escHtml(href)}" style="color:${MK.accent}; text-decoration:underline;">${clean}</a>`) + (trail ? trail[0] : '');
+      });
+
+      // bare email addresses
+      s = s.replace(/(^|[\s(])([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})/g, (whole, pre, addr) =>
+        pre + keep(`<a href="mailto:${escHtml(addr)}" style="color:${MK.accent}; text-decoration:underline;">${addr}</a>`));
+
+      s = mkEmphasis(s);
+
+      return s.replace(/\u0000(\d+)\u0000/g, (_, i) => stash[Number(i)]);
+    }
+
+    // Strips the markup characters for plain-text contexts such as the hidden
+    // preheader, which inboxes show as the preview line next to the subject.
+    function mkStripMarkup(s) {
+      return String(s)
+        .replace(/`([^`]+)`/g, '$1')
+        .replace(/\*\*([^*]+)\*\*/g, '$1')
+        .replace(/__([^_]+)__/g, '$1')
+        .replace(/~~([^~]+)~~/g, '$1')
+        .replace(/(^|[^*\w])\*([^*]+)\*(?![*\w])/g, '$1$2')
+        .replace(/(^|[^_\w])_([^_]+)_(?![_\w])/g, '$1$2')
+        .replace(/\[([^\]]+)\]\([^)\s]+\)/g, '$1')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function mkEmphasis(s) {
+      return String(s)
+        .replace(/\*\*([^*\u0000]+)\*\*/g, `<strong style="color:${MK.heading}; font-weight:700;">$1</strong>`)
+        .replace(/__([^_\u0000]+)__/g, `<strong style="color:${MK.heading}; font-weight:700;">$1</strong>`)
+        .replace(/~~([^~\u0000]+)~~/g, `<s style="color:${MK.muted};">$1</s>`)
+        .replace(/(^|[^*\w])\*([^*\u0000]+)\*(?![*\w])/g, '$1<em>$2</em>')
+        .replace(/(^|[^_\w])_([^_\u0000]+)_(?![_\w])/g, '$1<em>$2</em>');
+    }
+
+    // ----- block builders (inline styles only, table-based where clients need it)
+    const mkBlock = {
+      heading(level, text) {
+        const size = level === 1 ? 26 : level === 2 ? 19 : 16;
+        const top = level === 1 ? 0 : level === 2 ? 30 : 24;
+        return `<h${level} style="margin:${top}px 0 12px; font-family:${MK.font}; font-size:${size}px; line-height:1.3; font-weight:700; color:${MK.heading}; letter-spacing:-0.2px;">${mkInline(text)}</h${level}>`;
+      },
+
+      paragraph(text) {
+        return `<p style="margin:0 0 16px; font-family:${MK.font}; font-size:15px; line-height:1.7; color:${MK.body};">${mkInline(text)}</p>`;
+      },
+
+      list(tag, items) {
+        const lis = items.map(item =>
+          `<li style="margin:0 0 8px; padding-left:2px; font-family:${MK.font}; font-size:15px; line-height:1.7; color:${MK.body};">${mkInline(item)}</li>`
+        ).join('\n      ');
+        return `<${tag} style="margin:0 0 18px; padding-left:22px; color:${MK.accent};">
+      ${lis}
+    </${tag}>`;
+      },
+
+      quote(text) {
+        return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 18px;">
+      <tr><td style="padding:2px 0 2px 18px; border-left:3px solid ${MK.border}; font-family:${MK.font}; font-size:15px; line-height:1.7; color:${MK.muted}; font-style:italic;">${mkInline(text)}</td></tr>
+    </table>`;
+      },
+
+      callout(text) {
+        return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 18px;">
+      <tr><td bgcolor="${MK.accentSoft}" style="padding:14px 18px; background:${MK.accentSoft}; border-left:3px solid ${MK.accent}; border-radius:0 6px 6px 0; font-family:${MK.font}; font-size:14px; line-height:1.65; color:#1f3d7a;">${mkInline(text)}</td></tr>
+    </table>`;
+      },
+
+      button(label, href) {
+        return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 22px;">
+      <tr><td align="center" bgcolor="${MK.accent}" style="background:${MK.accent}; border-radius:8px;">
+        <a href="${escHtml(href)}" style="display:inline-block; padding:13px 30px; font-family:${MK.font}; font-size:15px; font-weight:600; line-height:1; color:#ffffff; text-decoration:none; border-radius:8px;">${escHtml(label)}</a>
+      </td></tr>
+    </table>`;
+      },
+
+      code(text) {
+        return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 18px;">
+      <tr><td bgcolor="${MK.codeBg}" style="padding:16px 18px; background:${MK.codeBg}; border-radius:8px;">
+        <pre style="margin:0; font-family:${MK.mono}; font-size:13px; line-height:1.6; color:${MK.codeText}; white-space:pre-wrap; word-break:break-word;">${escHtml(text)}</pre>
+      </td></tr>
+    </table>`;
+      },
+
+      divider() {
+        return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:26px 0;">
+      <tr><td height="1" style="height:1px; line-height:1px; font-size:0; background:${MK.border};">&nbsp;</td></tr>
+    </table>`;
+      },
+
+      signature(lines) {
+        const rows = lines.map((line, i) => i === 0
+          ? `<p style="margin:0 0 4px; font-family:${MK.font}; font-size:15px; line-height:1.6; color:${MK.body};">${mkInline(line)}</p>`
+          : `<p style="margin:0; font-family:${MK.font}; font-size:14px; line-height:1.6; color:${MK.muted};">${mkInline(line)}</p>`
+        ).join('\n      ');
+        return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:28px 0 0;">
+      <tr><td style="padding-top:22px; border-top:1px solid ${MK.border};">
+      ${rows}
+      </td></tr>
+    </table>`;
+      },
+    };
+
+    // A closing line only counts as a sign-off when it is the bare courtesy word
+    // on its own line near the end. That stops a sentence like "Best practices
+    // for onboarding" from being demoted to signature styling.
+    function findSignOff(lines) {
+      const filled = [];
+      lines.forEach((line, i) => { if (line.trim()) filled.push(i); });
+      const closing = /^(thanks|thanks again|thank you|thank you so much|regards|kind regards|warm regards|best|best regards|best wishes|cheers|sincerely|yours|yours truly|talk soon|speak soon)\s*[,.!]?$/i;
+      for (let p = Math.max(0, filled.length - 4); p < filled.length; p++) {
+        if (closing.test(lines[filled[p]].trim())) return filled[p];
+      }
+      return -1;
+    }
+
+    function convertToBeautifulHtml(text, opts) {
+      const options = opts || {};
+      const lines = String(text).replace(/\r\n?/g, '\n').split('\n');
+      const signOffAt = findSignOff(lines);
+      const out = [];
+      let title = '';
+      let preheader = '';
+      let i = 0;
+
+      const isBullet = (t) => /^[-*•+]\s+/.test(t);
+      const isOrdered = (t) => /^\d+[.)]\s+/.test(t);
+
+      while (i < lines.length) {
+        const t = lines[i].trim();
+
+        if (!t) { i++; continue; }
+
+        // signature block: this line and everything after it
+        if (signOffAt !== -1 && i === signOffAt) {
+          const rest = lines.slice(i).map(l => l.trim()).filter(Boolean);
+          out.push(mkBlock.signature(rest));
+          break;
+        }
+
+        // ``` fenced code
+        if (/^```/.test(t)) {
+          const buf = [];
+          i++;
+          while (i < lines.length && !/^```/.test(lines[i].trim())) { buf.push(lines[i]); i++; }
+          i++;
+          out.push(mkBlock.code(buf.join('\n')));
+          continue;
+        }
+
+        // --- horizontal rule (checked before bullets so --- is not a list)
+        if (/^([-*_])\1{2,}$/.test(t)) { out.push(mkBlock.divider()); i++; continue; }
+
+        // # ## ### headings
+        const h = /^(#{1,3})\s+(.+)$/.exec(t);
+        if (h) {
+          const level = h[1].length;
+          if (!title) title = h[2].trim();
+          out.push(mkBlock.heading(level, h[2].trim()));
+          i++;
+          continue;
+        }
+
+        // !> callout
+        if (/^!>\s?/.test(t)) {
+          const buf = [];
+          while (i < lines.length && /^!>\s?/.test(lines[i].trim())) {
+            buf.push(lines[i].trim().replace(/^!>\s?/, '')); i++;
+          }
+          out.push(mkBlock.callout(buf.join(' ')));
+          continue;
+        }
+
+        // > blockquote
+        if (/^>\s?/.test(t)) {
+          const buf = [];
+          while (i < lines.length && /^>\s?/.test(lines[i].trim())) {
+            buf.push(lines[i].trim().replace(/^>\s?/, '')); i++;
+          }
+          out.push(mkBlock.quote(buf.join(' ')));
+          continue;
+        }
+
+        // a lone [label](url) line becomes a call-to-action button
+        const btn = /^\[([^\]]+)\]\(([^)\s]+)\)$/.exec(t);
+        if (btn) {
+          const href = safeUrl(btn[2]);
+          if (href) { out.push(mkBlock.button(btn[1], href)); i++; continue; }
+        }
+
+        if (isBullet(t)) {
+          const items = [];
+          while (i < lines.length && isBullet(lines[i].trim())) {
+            items.push(lines[i].trim().replace(/^[-*•+]\s+/, '')); i++;
+          }
+          out.push(mkBlock.list('ul', items));
+          continue;
+        }
+
+        if (isOrdered(t)) {
+          const items = [];
+          while (i < lines.length && isOrdered(lines[i].trim())) {
+            items.push(lines[i].trim().replace(/^\d+[.)]\s+/, '')); i++;
+          }
+          out.push(mkBlock.list('ol', items));
+          continue;
+        }
+
+        // first content line doubles as the title when no # heading was used
+        if (!out.length && !title && t.length < 80) {
+          title = t;
+          out.push(mkBlock.heading(1, t));
+          i++;
+          continue;
+        }
+
+        if (!preheader) preheader = t;
+        out.push(mkBlock.paragraph(t));
+        i++;
+      }
+
+      const docTitle = mkStripMarkup(options.subject || title || 'Email');
+      const teaser = mkStripMarkup(preheader || title || '').slice(0, 140);
+
+      return `<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="x-apple-disable-message-reformatting" />
+<meta name="color-scheme" content="light" />
+<meta name="supported-color-schemes" content="light" />
+<title>${escHtml(docTitle)}</title>
+<style>
+  @media only screen and (max-width: 620px) {
+    .mk-card { width: 100% !important; border-radius: 0 !important; }
+    .mk-pad { padding: 28px 22px !important; }
+    .mk-outer { padding: 0 !important; }
+  }
+</style>
+</head>
+<body style="margin:0; padding:0; width:100%; background:${MK.page}; -webkit-font-smoothing:antialiased;">
+<div style="display:none; max-height:0; overflow:hidden; opacity:0; mso-hide:all;">${escHtml(teaser)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${MK.page};">
+  <tr>
+    <td align="center" class="mk-outer" style="padding:32px 16px;">
+      <table role="presentation" class="mk-card" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px; max-width:600px; background:${MK.card}; border:1px solid ${MK.border}; border-radius:14px;">
+        <tr>
+          <td class="mk-pad" style="padding:40px 38px;">
+    ${out.join('\n    ')}
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+</body>
+</html>`;
+    }
+
+    // ===== Recent Email Activity =====
+    async function loadRecentMails() {
+      const rows = document.getElementById('recentMailRows');
+      const summary = document.getElementById('mailHistorySummary');
+      const button = document.getElementById('seeAllMailsBtn');
+
+      try {
+        const res = await fetch(`${API_BASE}/api/mails?limit=100`, { headers: getHeaders() });
+        if (!res.ok) throw new Error(`Request failed with status ${res.status}`);
+
+        const data = await res.json();
+        recentMails = Array.isArray(data.mails) ? data.mails : [];
+        showAllMails = false;
+        renderRecentMails();
+      } catch (error) {
+        const row = document.createElement('tr');
+        const cell = document.createElement('td');
+        cell.colSpan = 5;
+        cell.className = 'mail-history-empty';
+        cell.textContent = 'Could not load recent emails. Check your API key and Redis connection.';
+        row.appendChild(cell);
+        rows.replaceChildren(row);
+        summary.textContent = 'Recent email history unavailable';
+        button.hidden = true;
+        console.error(error);
+      }
+    }
+
+    function appendMailCell(row, value, className = '') {
+      const cell = document.createElement('td');
+      cell.textContent = value;
+      cell.title = value;
+      if (className) cell.className = className;
+      row.appendChild(cell);
+      return cell;
+    }
+
+    function renderRecentMails() {
+      const rows = document.getElementById('recentMailRows');
+      const summary = document.getElementById('mailHistorySummary');
+      const button = document.getElementById('seeAllMailsBtn');
+      rows.replaceChildren();
+
+      if (recentMails.length === 0) {
+        const row = document.createElement('tr');
+        const cell = document.createElement('td');
+        cell.colSpan = 5;
+        cell.className = 'mail-history-empty';
+        cell.textContent = 'No emails have been sent yet.';
+        row.appendChild(cell);
+        rows.appendChild(row);
+        summary.textContent = 'No email history';
+        button.hidden = true;
+        return;
+      }
+
+      const visibleMails = showAllMails ? recentMails : recentMails.slice(0, 5);
+      visibleMails.forEach((mail) => {
+        const row = document.createElement('tr');
+        const recipients = Array.isArray(mail.to) ? mail.to.join(', ') : String(mail.to || '—');
+        const sentAt = new Date(mail.timestamp);
+        const formattedTime = Number.isNaN(sentAt.getTime()) ? '—' : sentAt.toLocaleString();
+        const status = mail.status === 'failed' ? 'failed' : 'delivered';
+
+        appendMailCell(row, recipients);
+        appendMailCell(row, mail.subject || 'No subject', 'mail-subject');
+        appendMailCell(row, mail.provider || 'none');
+        appendMailCell(row, formattedTime, 'mail-time');
+
+        const statusCell = document.createElement('td');
+        const statusBadge = document.createElement('span');
+        statusBadge.className = `mail-status ${status}`;
+        statusBadge.textContent = status;
+        if (mail.error) statusBadge.title = mail.error;
+        statusCell.appendChild(statusBadge);
+        row.appendChild(statusCell);
+        rows.appendChild(row);
+      });
+
+      summary.textContent = `Showing ${visibleMails.length} of ${recentMails.length} emails`;
+      button.hidden = recentMails.length <= 5;
+      button.textContent = showAllMails ? 'Show last 5' : `See all (${recentMails.length})`;
+    }
+
+    function toggleAllMails() {
+      showAllMails = !showAllMails;
+      renderRecentMails();
+    }
+
+    // ===== Contacts & Groups =====
+    // Everything here goes through createElement + textContent rather than
+    // innerHTML, because emails and names are user-supplied.
+
+    function cgStatus(elementId, type, message) {
+      const box = document.getElementById(elementId);
+      box.textContent = message;
+      box.className = `cg-status visible ${type}`;
+      // Success messages clear themselves; errors stay until the next action.
+      if (type === 'success') {
+        setTimeout(() => { box.className = 'cg-status'; }, 3000);
+      }
+    }
+
+    // Supabase off (503) reads differently from a real failure, so say so.
+    async function readJsonOrThrow(res) {
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+      return data;
+    }
+
+    async function loadContacts() {
+      try {
+        const res = await fetch(`${API_BASE}/api/contacts`, { headers: getHeaders() });
+        const data = await readJsonOrThrow(res);
+        savedContacts = Array.isArray(data.contacts) ? data.contacts : [];
+        contactsAvailable = true;
+      } catch (error) {
+        savedContacts = [];
+        contactsAvailable = false;
+        console.error(error);
+        renderContactList(error.message);
+        renderSavedPickers();
+        return;
+      }
+      renderContactList();
+      renderSavedPickers();
+    }
+
+    function renderContactList(errorMessage) {
+      const list = document.getElementById('contactList');
+      list.replaceChildren();
+
+      if (errorMessage) {
+        const empty = document.createElement('div');
+        empty.className = 'cg-empty';
+        empty.textContent = errorMessage;
+        list.appendChild(empty);
+        return;
+      }
+
+      if (savedContacts.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'cg-empty';
+        empty.textContent = 'No saved addresses yet. Send an email or add one above.';
+        list.appendChild(empty);
+        return;
+      }
+
+      savedContacts.forEach((contact) => {
+        const row = document.createElement('div');
+        row.className = 'cg-row';
+
+        const main = document.createElement('div');
+        main.className = 'cg-row-main';
+
+        const email = document.createElement('div');
+        email.className = 'cg-row-email';
+        email.textContent = contact.email;
+        email.title = contact.email;
+        main.appendChild(email);
+
+        if (contact.name) {
+          const name = document.createElement('div');
+          name.className = 'cg-row-meta';
+          name.textContent = contact.name;
+          main.appendChild(name);
+        }
+
+        const role = document.createElement('span');
+        role.className = `cg-role ${contact.role}`;
+        role.textContent = contact.role;
+
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'cg-del';
+        del.textContent = '\u00d7';
+        del.title = `Delete ${contact.email}`;
+        del.addEventListener('click', () => deleteContact(contact.id, contact.email));
+
+        row.append(main, role, del);
+        list.appendChild(row);
+      });
+    }
+
+    async function addContact() {
+      const emailInput = document.getElementById('newContactEmail');
+      const nameInput = document.getElementById('newContactName');
+      const role = document.getElementById('newContactRole').value;
+      const email = emailInput.value.trim();
+
+      if (!email) {
+        cgStatus('contactStatus', 'error', 'Enter an email address first.');
+        return;
+      }
+
+      try {
+        const res = await fetch(`${API_BASE}/api/contacts`, {
+          method: 'POST', headers: getHeaders(),
+          body: JSON.stringify({ email, name: nameInput.value.trim() || undefined, role }),
+        });
+        const data = await readJsonOrThrow(res);
+        emailInput.value = '';
+        nameInput.value = '';
+        cgStatus('contactStatus', 'success', `Saved ${data.contact.email}`);
+        loadContacts();
+      } catch (error) {
+        cgStatus('contactStatus', 'error', error.message);
+      }
+    }
+
+    async function deleteContact(id, email) {
+      try {
+        const res = await fetch(`${API_BASE}/api/contacts/${encodeURIComponent(id)}`, {
+          method: 'DELETE', headers: getAuthHeaders(),
+        });
+        await readJsonOrThrow(res);
+        cgStatus('contactStatus', 'success', `Removed ${email}`);
+        // A contact can be in groups, so refresh both lists.
+        loadContacts();
+        loadGroups();
+      } catch (error) {
+        cgStatus('contactStatus', 'error', error.message);
+      }
+    }
+
+    async function loadGroups() {
+      try {
+        const res = await fetch(`${API_BASE}/api/groups`, { headers: getHeaders() });
+        const data = await readJsonOrThrow(res);
+        savedGroups = Array.isArray(data.groups) ? data.groups : [];
+      } catch (error) {
+        savedGroups = [];
+        console.error(error);
+        renderGroupList(error.message);
+        populateGroupSelects();
+        return;
+      }
+      renderGroupList();
+      populateGroupSelects();
+    }
+
+    function renderGroupList(errorMessage) {
+      const list = document.getElementById('groupList');
+      list.replaceChildren();
+
+      if (errorMessage) {
+        const empty = document.createElement('div');
+        empty.className = 'cg-empty';
+        empty.textContent = errorMessage;
+        list.appendChild(empty);
+        return;
+      }
+
+      if (savedGroups.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'cg-empty';
+        empty.textContent = 'No groups yet. Create one above.';
+        list.appendChild(empty);
+        return;
+      }
+
+      savedGroups.forEach((group) => {
+        const head = document.createElement('div');
+        head.className = 'cg-group-head';
+
+        const name = document.createElement('div');
+        name.className = 'cg-group-name';
+        name.textContent = group.name;
+        if (group.description) name.title = group.description;
+
+        const count = document.createElement('span');
+        count.className = 'cg-group-count';
+        count.textContent = `${group.memberCount} member${group.memberCount === 1 ? '' : 's'}`;
+
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'cg-del';
+        del.textContent = '\u00d7';
+        del.title = `Delete group ${group.name}`;
+        del.addEventListener('click', () => deleteGroup(group.id, group.name));
+
+        head.append(name, count, del);
+        list.appendChild(head);
+
+        if (group.members.length > 0) {
+          const members = document.createElement('div');
+          members.className = 'cg-members';
+
+          group.members.forEach((member) => {
+            const row = document.createElement('div');
+            row.className = 'cg-row';
+
+            const main = document.createElement('div');
+            main.className = 'cg-row-main';
+            const email = document.createElement('div');
+            email.className = 'cg-row-email';
+            email.textContent = member.email;
+            email.title = member.email;
+            main.appendChild(email);
+
+            const remove = document.createElement('button');
+            remove.type = 'button';
+            remove.className = 'cg-del';
+            remove.textContent = '\u2212';
+            remove.title = `Remove ${member.email} from ${group.name}`;
+            remove.addEventListener('click', () => removeGroupMember(group.id, member.id, member.email));
+
+            row.append(main, remove);
+            members.appendChild(row);
+          });
+
+          list.appendChild(members);
+        }
+      });
+    }
+
+    // Fills both group <select>s: the one in the send form and the one used to
+    // add addresses to a group.
+    function populateGroupSelects() {
+      const targets = [
+        { id: 'groupPicker', placeholder: 'Load a group...' },
+        { id: 'addToGroupSelect', placeholder: 'Select group...' },
+        { id: 'sendGroupPicker', placeholder: 'Select a group...' },
+      ];
+
+      targets.forEach(({ id, placeholder }) => {
+        const select = document.getElementById(id);
+        if (!select) return;
+
+        const previous = select.value;
+        select.replaceChildren();
+
+        const blank = document.createElement('option');
+        blank.value = '';
+        blank.textContent = placeholder;
+        select.appendChild(blank);
+
+        savedGroups.forEach((group) => {
+          const option = document.createElement('option');
+          option.value = group.id;
+          option.textContent = `${group.name} (${group.memberCount})`;
+          select.appendChild(option);
+        });
+
+        // Keep the user's selection across refreshes when it still exists
+        if (previous && savedGroups.some((g) => g.id === previous)) select.value = previous;
+      });
+    }
+
+    async function createGroup() {
+      const input = document.getElementById('newGroupName');
+      const name = input.value.trim();
+
+      if (!name) {
+        cgStatus('groupStatus', 'error', 'Enter a group name first.');
+        return;
+      }
+
+      try {
+        const res = await fetch(`${API_BASE}/api/groups`, {
+          method: 'POST', headers: getHeaders(),
+          body: JSON.stringify({ name }),
+        });
+        await readJsonOrThrow(res);
+        input.value = '';
+        cgStatus('groupStatus', 'success', `Created group "${name}"`);
+        loadGroups();
+      } catch (error) {
+        cgStatus('groupStatus', 'error', error.message);
+      }
+    }
+
+    async function deleteGroup(id, name) {
+      try {
+        const res = await fetch(`${API_BASE}/api/groups/${encodeURIComponent(id)}`, {
+          method: 'DELETE', headers: getAuthHeaders(),
+        });
+        await readJsonOrThrow(res);
+        cgStatus('groupStatus', 'success', `Deleted group "${name}" (addresses kept)`);
+        loadGroups();
+      } catch (error) {
+        cgStatus('groupStatus', 'error', error.message);
+      }
+    }
+
+    async function addEmailsToGroup() {
+      const select = document.getElementById('addToGroupSelect');
+      const input = document.getElementById('addToGroupEmails');
+      const groupId = select.value;
+      const raw = input.value.trim();
+
+      if (!groupId) {
+        cgStatus('groupStatus', 'error', 'Pick a group first.');
+        return;
+      }
+      if (!raw) {
+        cgStatus('groupStatus', 'error', 'Enter at least one email address.');
+        return;
+      }
+
+      // Same separators the recipients box accepts
+      const emails = raw.split(/[\n,;]+/).map((e) => e.trim()).filter(Boolean);
+
+      try {
+        const res = await fetch(`${API_BASE}/api/groups/${encodeURIComponent(groupId)}/members`, {
+          method: 'POST', headers: getHeaders(),
+          body: JSON.stringify({ emails }),
+        });
+        const data = await readJsonOrThrow(res);
+        input.value = '';
+        cgStatus('groupStatus', 'success', data.message);
+        loadGroups();
+        loadContacts(); // new addresses become contacts too
+      } catch (error) {
+        cgStatus('groupStatus', 'error', error.message);
+      }
+    }
+
+    async function removeGroupMember(groupId, contactId, email) {
+      try {
+        const res = await fetch(
+          `${API_BASE}/api/groups/${encodeURIComponent(groupId)}/members/${encodeURIComponent(contactId)}`,
+          { method: 'DELETE', headers: getAuthHeaders() }
+        );
+        await readJsonOrThrow(res);
+        cgStatus('groupStatus', 'success', `Removed ${email} from the group`);
+        loadGroups();
+      } catch (error) {
+        cgStatus('groupStatus', 'error', error.message);
+      }
+    }
+
+    // ===== Saved messages =====
+    // Groups remember who you send to; these remember what you send.
+
+    async function loadTemplates() {
+      try {
+        const res = await fetch(`${API_BASE}/api/templates`, { headers: getHeaders() });
+        const data = await readJsonOrThrow(res);
+        savedTemplates = Array.isArray(data.templates) ? data.templates : [];
+      } catch (error) {
+        savedTemplates = [];
+        console.error(error);
+        renderTemplateList(error.message);
+        populateTemplateSelect();
+        return;
+      }
+      renderTemplateList();
+      populateTemplateSelect();
+    }
+
+    function renderTemplateList(errorMessage) {
+      const list = document.getElementById('templateList');
+      list.replaceChildren();
+
+      if (errorMessage) {
+        const empty = document.createElement('div');
+        empty.className = 'cg-empty';
+        empty.textContent = errorMessage;
+        list.appendChild(empty);
+        return;
+      }
+
+      if (savedTemplates.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'cg-empty';
+        empty.textContent = 'No saved messages yet. Compose one, name it, then hit Save current.';
+        list.appendChild(empty);
+        return;
+      }
+
+      savedTemplates.forEach((template) => {
+        const row = document.createElement('div');
+        row.className = 'cg-row';
+
+        const main = document.createElement('div');
+        main.className = 'cg-row-main';
+
+        const name = document.createElement('div');
+        name.className = 'cg-row-email';
+        name.textContent = shortLabel(template.name);
+        name.title = template.name;
+        main.appendChild(name);
+
+        const meta = document.createElement('div');
+        meta.className = 'cg-row-meta';
+        meta.textContent = shortLabel(template.subject) || 'No subject';
+        if (template.subject) meta.title = template.subject;
+        main.appendChild(meta);
+
+        const actions = document.createElement('div');
+        actions.className = 'cg-row-actions';
+
+        // Load into the compose form, ready to send
+        const use = document.createElement('button');
+        use.type = 'button';
+        use.className = 'cg-mini';
+        use.textContent = 'Use';
+        use.title = 'Load into the compose form';
+        use.addEventListener('click', () => applyTemplateToComposeForm(template));
+
+        // Load back into the fields above, to tweak and re-save
+        const edit = document.createElement('button');
+        edit.type = 'button';
+        edit.className = 'cg-mini';
+        edit.textContent = 'Edit';
+        edit.title = 'Load into the fields above';
+        edit.addEventListener('click', () => editTemplate(template));
+
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'cg-del';
+        del.textContent = '\u00d7';
+        del.title = `Delete message "${shortLabel(template.name, 40)}"`;
+        del.addEventListener('click', () => deleteTemplate(template.id, shortLabel(template.name, 30)));
+
+        actions.append(use, edit, del);
+        row.append(main, actions);
+        list.appendChild(row);
+      });
+    }
+
+    // Names are user input and one bad paste can be an entire HTML document,
+    // so keep list rows and <option> labels readable.
+    function shortLabel(value, max = 60) {
+      const text = String(value ?? '').replace(/\s+/g, ' ').trim();
+      return text.length > max ? `${text.slice(0, max - 1)}\u2026` : text;
+    }
+
+    function populateTemplateSelect() {
+      const select = document.getElementById('templatePicker');
+      if (!select) return;
+
+      const previous = select.value;
+      select.replaceChildren();
+
+      const blank = document.createElement('option');
+      blank.value = '';
+      blank.textContent = 'Load a saved message...';
+      select.appendChild(blank);
+
+      savedTemplates.forEach((template) => {
+        const option = document.createElement('option');
+        option.value = template.id;
+        option.textContent = shortLabel(template.name);
+        select.appendChild(option);
+      });
+
+      // Keep the user's selection across refreshes when it still exists
+      if (previous && savedTemplates.some((t) => t.id === previous)) select.value = previous;
+    }
+
+    // Saves exactly what's in the panel's own fields — what you see in those
+    // three boxes is what gets stored, nothing pulled in behind your back.
+    async function saveTemplate() {
+      const nameInput = document.getElementById('newTemplateName');
+      const subjectInput = document.getElementById('newTemplateSubject');
+      const bodyInput = document.getElementById('newTemplateBody');
+
+      const name = nameInput.value.trim();
+      const subject = subjectInput.value.trim();
+      const bodyPlain = bodyInput.value.trim();
+
+      if (!name) {
+        cgStatus('templateStatus', 'error', 'Give the message a name first.');
+        return;
+      }
+
+      if (!subject && !bodyPlain) {
+        cgStatus('templateStatus', 'error', 'Add a subject or a body before saving.');
+        return;
+      }
+
+      // Names are unique server-side, so reusing one overwrites it. Check
+      // before the request so the status message can say which happened.
+      const existing = savedTemplates.find((t) => t.name === name);
+
+      try {
+        const res = await fetch(`${API_BASE}/api/templates`, {
+          method: 'POST', headers: getHeaders(),
+          body: JSON.stringify({
+            name,
+            subject,
+            bodyPlain,
+            // Keep any HTML already stored under this name — the body box here
+            // holds the plain/markup source, not the generated HTML.
+            bodyHtml: existing ? existing.bodyHtml : undefined,
+          }),
+        });
+        await readJsonOrThrow(res);
+        nameInput.value = '';
+        subjectInput.value = '';
+        bodyInput.value = '';
+        cgStatus('templateStatus', 'success',
+          `${existing ? 'Updated' : 'Saved'} "${shortLabel(name, 30)}"`);
+        loadTemplates();
+      } catch (error) {
+        cgStatus('templateStatus', 'error', error.message);
+      }
+    }
+
+    // Pull the compose form into the panel fields, so you can name it and save.
+    function copyComposeIntoTemplateForm() {
+      const subject = document.getElementById('subjectInput').value.trim();
+      const plain = document.getElementById('plainInput').value.trim();
+
+      if (!subject && !plain) {
+        cgStatus('templateStatus', 'error', 'Compose form is empty — write a subject or body there first.');
+        return;
+      }
+
+      document.getElementById('newTemplateSubject').value = subject;
+      document.getElementById('newTemplateBody').value = plain;
+      document.getElementById('newTemplateName').focus();
+
+      cgStatus('templateStatus', 'success', 'Copied in. Name it, then hit Save message.');
+    }
+
+    // Load a stored message back into the panel fields for editing.
+    function editTemplate(template) {
+      document.getElementById('newTemplateName').value = template.name || '';
+      document.getElementById('newTemplateSubject').value = template.subject || '';
+      document.getElementById('newTemplateBody').value = template.bodyPlain || '';
+      document.getElementById('newTemplateName').focus();
+
+      cgStatus('templateStatus', 'success',
+        `Editing "${shortLabel(template.name, 30)}". Save to overwrite it.`);
+    }
+
+    async function deleteTemplate(id, name) {
+      try {
+        const res = await fetch(`${API_BASE}/api/templates/${encodeURIComponent(id)}`, {
+          method: 'DELETE', headers: getAuthHeaders(),
+        });
+        await readJsonOrThrow(res);
+        cgStatus('templateStatus', 'success', `Deleted "${name}"`);
+        loadTemplates();
+      } catch (error) {
+        cgStatus('templateStatus', 'error', error.message);
+      }
+    }
+
+    // Load a saved message into the compose form. Like the group picker, this
+    // writes into the visible fields — what you see is what gets sent.
+    function loadTemplateIntoForm() {
+      const select = document.getElementById('templatePicker');
+      const id = select.value;
+
+      if (!id) {
+        showRes(document.getElementById('sendResponse'), 'error', 'Pick a saved message to load first.');
+        return;
+      }
+
+      const template = savedTemplates.find((t) => t.id === id);
+      if (template) applyTemplateToComposeForm(template);
+    }
+
+    // Shared by the dropdown above the subject field and each row's "Use" button.
+    function applyTemplateToComposeForm(template) {
+      const box = document.getElementById('sendResponse');
+      const subjectInput = document.getElementById('subjectInput');
+      const plainInput = document.getElementById('plainInput');
+      const htmlInput = document.getElementById('htmlInput');
+
+      // Loading replaces the form, so call it out when there was something there
+      const replaced = Boolean(
+        subjectInput.value.trim() || plainInput.value.trim() || htmlInput.value.trim()
+      );
+
+      subjectInput.value = template.subject || '';
+      plainInput.value = template.bodyPlain || '';
+      htmlInput.value = template.bodyHtml || '';
+
+      // Land on preview when there's HTML (that's what actually gets sent),
+      // otherwise on the plain tab where the body can be written.
+      switchBodyTab(template.bodyHtml ? 'preview' : 'plain');
+
+      const note = replaced ? ' (replaced what was in the form)' : '';
+
+      // Send needs an HTML body, so point at Auto-Markup when none was saved.
+      const label = shortLabel(template.name, 30);
+      showRes(box, 'success', template.bodyHtml
+        ? `Loaded "${label}"${note}. Review it, then send.`
+        : `Loaded "${label}"${note}. No HTML yet — hit Auto-Markup before sending.`);
+    }
+
+    // ===== Saved address pickers (From / To) =====
+    // Rather than a hidden parallel path, picking an address just writes into
+    // the normal input, so what you see is what gets sent.
+
+    function renderSavedPickers() {
+      [
+        { which: 'from', roles: ['from', 'both'] },
+        { which: 'to', roles: ['to', 'both'] },
+      ].forEach(({ which, roles }) => {
+        const listEl = document.getElementById(`${which}SavedList`);
+        const btn = document.getElementById(`${which}PickBtn`);
+        const matches = savedContacts.filter((c) => roles.includes(c.role));
+
+        // No saved addresses (or Supabase off) → hide the trigger entirely
+        btn.hidden = !contactsAvailable || matches.length === 0;
+        listEl.replaceChildren();
+
+        if (matches.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'saved-empty';
+          empty.textContent = 'Nothing saved yet.';
+          listEl.appendChild(empty);
+          return;
+        }
+
+        matches.forEach((contact) => {
+          const option = document.createElement('button');
+          option.type = 'button';
+          option.className = 'saved-option';
+          option.textContent = contact.email;
+
+          if (contact.name) {
+            const name = document.createElement('span');
+            name.className = 'so-name';
+            name.textContent = contact.name;
+            option.appendChild(name);
+          }
+
+          option.addEventListener('click', () => pickSaved(which, contact));
+          listEl.appendChild(option);
+        });
+      });
+    }
+
+    function toggleSavedList(which) {
+      const target = document.getElementById(`${which}SavedList`);
+      const other = document.getElementById(which === 'from' ? 'toSavedList' : 'fromSavedList');
+      if (other) other.classList.remove('open');
+      target.classList.toggle('open');
+    }
+
+    function pickSaved(which, contact) {
+      const input = document.getElementById(which === 'from' ? 'fromInput' : 'toInput');
+      // Use "Name <email>" when we know a name — mail clients show it nicely.
+      input.value = contact.name ? `${contact.name} <${contact.email}>` : contact.email;
+      document.getElementById(`${which}SavedList`).classList.remove('open');
+    }
+
+    // Close the pickers on any outside click. Separate from the api-key handler
+    // so neither one can break the other.
+    document.addEventListener('click', (e) => {
+      document.querySelectorAll('.field-with-picker').forEach((field) => {
+        if (!field.contains(e.target)) {
+          const list = field.querySelector('.saved-list');
+          if (list) list.classList.remove('open');
+        }
+      });
+    });
+
+    // Load a group's addresses into the recipients textarea, merging with
+    // whatever is already there and dropping duplicates.
+    function loadGroupIntoRecipients() {
+      const select = document.getElementById('groupPicker');
+      const groupId = select.value;
+      const box = document.getElementById('sendResponse');
+
+      if (!groupId) {
+        showRes(box, 'error', 'Pick a group to load first.');
+        return;
+      }
+
+      const group = savedGroups.find((g) => g.id === groupId);
+      if (!group) return;
+
+      if (group.memberCount === 0) {
+        showRes(box, 'error', `Group "${group.name}" is empty — add addresses to it first.`);
+        return;
+      }
+
+      const textarea = document.getElementById('multiToInput');
+      const existing = textarea.value.split(/[\n,;]+/).map((e) => e.trim()).filter(Boolean);
+      const seen = new Set(existing.map((e) => e.toLowerCase()));
+
+      group.members.forEach((member) => {
+        if (!seen.has(member.email.toLowerCase())) {
+          existing.push(member.email);
+          seen.add(member.email.toLowerCase());
+        }
+      });
+
+      textarea.value = existing.join('\n');
+      showRes(box, 'success', `Loaded ${group.memberCount} address(es) from "${group.name}". Review them, then send.`);
+    }
+
+    // ===== Send Email =====
+    // Three recipient modes, one visible field each.
+    function getRecipientMode() {
+      const checked = document.querySelector('input[name="recipientMode"]:checked');
+      return checked ? checked.value : 'single';
+    }
+
+    function setRecipientMode(mode) {
+      document.getElementById('singleToGroup').style.display = mode === 'single' ? 'block' : 'none';
+      document.getElementById('multiToGroup').style.display = mode === 'multi' ? 'block' : 'none';
+      document.getElementById('groupSendField').style.display = mode === 'group' ? 'block' : 'none';
+    }
+
+    function getRecipients() {
+      if (getRecipientMode() === 'multi') {
+        return document.getElementById('multiToInput').value.trim()
+          .split(/[\n,;]+/).map(e => e.trim()).filter(e => e.length > 0);
+      }
+      const s = document.getElementById('toInput').value.trim();
+      return s ? [s] : [];
+    }
+
+    async function sendEmail() {
+      const btn = document.getElementById('sendBtn');
+      const box = document.getElementById('sendResponse');
+
+      const mode = getRecipientMode();
+      const from = document.getElementById('fromInput').value.trim();
+      const subject = document.getElementById('subjectInput').value.trim();
+      const html = document.getElementById('htmlInput').value.trim();
+
+      if (!from || !subject || !html) {
+        showRes(box, 'error', 'Fill all fields — from, subject, and html body!');
+        return;
+      }
+
+      // Group mode sends the group id and lets the server expand it, so the
+      // member list can't go stale in the browser. The other modes send
+      // addresses straight from the visible fields.
+      const payload = { from, subject, html };
+      let expected;
+
+      if (mode === 'group') {
+        const group = savedGroups.find(
+          (g) => g.id === document.getElementById('sendGroupPicker').value
+        );
+
+        if (!group) {
+          showRes(box, 'error', 'Pick a group to send to first.');
+          return;
+        }
+        if (group.memberCount === 0) {
+          showRes(box, 'error', `Group "${group.name}" is empty — add addresses to it first.`);
+          return;
+        }
+
+        payload.group = group.id;
+        expected = group.memberCount;
+      } else {
+        const recipients = getRecipients();
+
+        if (!recipients.length) {
+          showRes(box, 'error', 'Add at least one recipient.');
+          return;
+        }
+
+        payload.to = recipients.length === 1 ? recipients[0] : recipients;
+        expected = recipients.length;
+      }
+
+      btn.disabled = true;
+      btn.textContent = `Sending to ${expected}...`;
+
+      try {
+        const res = await fetch(`${API_BASE}/api/send`, {
+          method: 'POST', headers: getHeaders(),
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (data.success) {
+          // recipientCount comes from the server and is what the provider's
+          // quota was actually charged for.
+          const counted = data.recipientCount || expected;
+          // The server echoes back which group it expanded, if any.
+          const groupLine = data.group ? `\nGroup: ${data.group.name} (${data.group.count})` : '';
+          showRes(box, 'success',
+            `Sent via ${data.provider}${groupLine}\nRecipients: ${counted}\nQuota used: ${counted}\nID: ${data.messageId}`);
+          loadStatus();
+          // The server saves addresses in the background after a successful
+          // send, so give that a moment to land before refreshing the list.
+          setTimeout(loadContacts, 1200);
+        } else {
+          showRes(box, 'error', data.error);
+        }
+        loadRecentMails();
+      } catch (err) {
+        showRes(box, 'error', `Network error: ${err.message}`);
+      }
+
+      btn.disabled = false;
+      btn.innerHTML = '&#9993; Send Email';
+    }
+
+    // ===== Helpers =====
+    function showRes(box, type, msg) {
+      box.textContent = msg;
+      box.className = `response-box visible ${type}`;
+    }
+
+    // ===== Theme =====
+    // One button cycles the list. `attr` is the data-theme value; dark is the
+    // bare :root palette, so it has no attribute.
+    const THEMES = [
+      { id: 'dark',   attr: null,     icon: '&#9790;',   label: 'Dark' },
+      { id: 'light',  attr: 'light',  icon: '&#9728;',   label: 'Light' },
+      { id: 'sunset', attr: 'sunset', icon: '&#128293;', label: 'Sunset' },
+      { id: 'sage',   attr: 'sage',   icon: '&#127807;', label: 'Sage' },
+    ];
+
+    function applyTheme(id) {
+      const index = Math.max(0, THEMES.findIndex((t) => t.id === id));
+      const theme = THEMES[index];
+      const next = THEMES[(index + 1) % THEMES.length];
+
+      if (theme.attr) document.documentElement.setAttribute('data-theme', theme.attr);
+      else document.documentElement.removeAttribute('data-theme');
+
+      document.getElementById('themeIcon').innerHTML = theme.icon;
+      document.getElementById('themeToggle').title = `Theme: ${theme.label} \u2192 click for ${next.label}`;
+      localStorage.setItem('theme', theme.id);
+    }
+
+    function toggleTheme() {
+      const current = localStorage.getItem('theme') || 'dark';
+      const index = Math.max(0, THEMES.findIndex((t) => t.id === current));
+      applyTheme(THEMES[(index + 1) % THEMES.length].id);
+    }
+
+    // The attribute is already set by the inline script in <head> (to avoid a
+    // flash of the wrong palette); this syncs the icon and tooltip.
+    applyTheme(localStorage.getItem('theme') || 'dark');
+
+    // Init
+    checkHealth();
+    loadStatus();
+    loadRecentMails();
+    loadContacts();
+    loadGroups();
+    loadTemplates();
+  </script>
+</body>
+</html>

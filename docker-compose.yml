@@ -1,0 +1,50 @@
+# ============================================
+# DOCKER COMPOSE
+# ============================================
+# Ek command mein poora setup chalu: docker compose up
+# Ye 2 containers start karega:
+# 1. mailserver — tumhara app
+# 2. redis — quota tracking ke liye
+#
+# Commands:
+#   Start:   docker compose up -d       (background mein)
+#   Stop:    docker compose down
+#   Logs:    docker compose logs -f      (live logs dekho)
+#   Rebuild: docker compose up --build   (code change ke baad)
+# ============================================
+
+services:
+  # --- Tumhara Mail Server ---
+  mailserver:
+    build: .
+    container_name: mailserver
+    ports:
+      - "3000:3000"         # localhost:3000 pe available hoga
+    environment:
+      - PORT=3000
+      - REDIS_URL=redis://redis:6379   # Docker network mein "redis" naam se connect
+    env_file:
+      - .env                # Baaki sab credentials .env se padh lega
+    depends_on:
+      redis:
+        condition: service_healthy   # Redis ready hone ka wait karega
+    restart: unless-stopped          # Crash ho toh auto-restart
+
+  # --- Redis (Quota Tracking) ---
+  redis:
+    image: redis:7-alpine
+    container_name: mailserver-redis
+    ports:
+      - "6379:6379"         # Local tools se connect karna ho toh
+    volumes:
+      - redis-data:/data    # Data persist rahega restart ke baad bhi
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+# Named volume — Redis data yahan save hoga
+volumes:
+  redis-data:
